@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDR Intelligence Pro — Interactive Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #F3FAF6;
+      --foreground: #0F241C;
+      --muted-foreground: #335246;
+      --border: #B7DEC8;
+      --card: #FFFFFF;
+    }
+    .gw-primary { color: #047857; }
+    .gw-bg { background: #047857; color: #FFFFFF; }
+    .gw-grad { background: linear-gradient(135deg, #10B981 0%, #047857 55%, #064E3B 100%); color: #FFFFFF; }
+    .tab-active { background: #047857; color: #FFFFFF; border-color: #047857; }
+    .tile { border-radius: 18px; padding: 14px; transition: transform .12s ease; }
+    .tile:active { transform: scale(0.98); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-3xl mx-auto space-y-4">
+    <!-- Top Header -->
+    <div class="gw-grad rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-lg font-bold">CDR Intelligence Pro — Preview (Pre-APK Approval)</div>
+        <div class="text-xs" style="color:#D1FAE5;">Green & White • 2×3 Bilingual Dashboard • Cellebrite-style Network Graph • 100% Offline</div>
+      </div>
+      <div class="flex items-center gap-1.5 bg-white/15 px-2.5 py-1.5 rounded-xl text-xs">
+        <span class="font-semibold">Text:</span>
+        <button onclick="setScale('S')" id="fs-S" class="px-2 py-0.5 rounded-md font-bold">S</button>
+        <button onclick="setScale('M')" id="fs-M" class="px-2 py-0.5 rounded-md font-bold bg-white text-[#047857]">M</button>
+        <button onclick="setScale('L')" id="fs-L" class="px-2 py-0.5 rounded-md font-bold">L</button>
+        <button onclick="setScale('XL')" id="fs-XL" class="px-2 py-0.5 rounded-md font-bold">XL</button>
+      </div>
+    </div>
+
+    <!-- Navigation Chips -->
+    <div class="flex gap-2 overflow-x-auto pb-1 text-xs">
+      <button onclick="setTab('dashboard')" id="t-dashboard" class="px-3 py-1.5 rounded-full border border-[var(--border)] font-semibold whitespace-nowrap tab-active">Dashboard (2×3)</button>
+      <button onclick="setTab('graph')" id="t-graph" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-white font-semibold whitespace-nowrap">Network Graph</button>
+      <button onclick="setTab('call')" id="t-call" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-white font-semibold whitespace-nowrap">Call</button>
+      <button onclick="setTab('contacts')" id="t-contacts" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-white font-semibold whitespace-nowrap">Contacts</button>
+      <button onclick="setTab('timeline')" id="t-timeline" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-white font-semibold whitespace-nowrap">Timeline</button>
+      <button onclick="setTab('devices')" id="t-devices" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-white font-semibold whitespace-nowrap">IMEI / IMSI</button>
+      <button onclick="setTab('tower')" id="t-tower" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-white font-semibold whitespace-nowrap">Tower / Cell</button>
+      <button onclick="setTab('anomalies')" id="t-anomalies" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-white font-semibold whitespace-nowrap">Anomalies</button>
+    </div>
+
+    <div id="content" class="space-y-3" style="font-size: 14px;"></div>
+
+    <div class="text-center text-xs text-[var(--muted-foreground)] pt-2">
+      Preview only (APK has NOT been built yet). Reply to approve building & uploading <strong>v1.3.0 APK</strong>.
+    </div>
+  </div>
+
+  <script>
+    let tab = 'dashboard';
+    let onlyMutual = false;
+    let sizeByDegree = true;
+    let showVolume = true;
+    let minEvents = 1;
+    let topLimit = 10;
+
+    const scaleMap = { S: '12px', M: '14px', L: '16.5px', XL: '19px' };
+    function setScale(s) {
+      document.getElementById('content').style.fontSize = scaleMap[s];
+      ['S','M','L','XL'].forEach(k => {
+        const el = document.getElementById('fs-' + k);
+        el.className = 'px-2 py-0.5 rounded-md font-bold ' + (k === s ? 'bg-white text-[#047857]' : '');
+      });
+    }
+
+    function setTab(next) {
+      tab = next;
+      ['dashboard','graph','call','contacts','timeline','devices','tower','anomalies'].forEach(k => {
+        const el = document.getElementById('t-' + k);
+        el.className = 'px-3 py-1.5 rounded-full border border-[var(--border)] font-semibold whitespace-nowrap ' + (k === next ? 'tab-active' : 'bg-white');
+      });
+      render();
+    }
+
+    const graphNodes = [
+      { id: '0300-1111111', short: '0300', deg: 5, files: 2, hub: true, x: 260, y: 155 },
+      { id: '0321-2222222', short: '0321', deg: 3, files: 2, hub: false, x: 115, y: 78 },
+      { id: '0312-8801414', short: '0312', deg: 3, files: 2, hub: false, x: 405, y: 80 },
+      { id: '0334-2922897', short: '0334', deg: 2, files: 1, hub: false, x: 120, y: 235 },
+      { id: '0345-2718428', short: '0345', deg: 2, files: 1, hub: false, x: 405, y: 232 },
+      { id: '0303-6270852', short: '0303', deg: 1, files: 1, hub: false, x: 260, y: 42 }
+    ];
+    const graphEdges = [
+      { s: 0, t: 1, w: 8 },
+      { s: 0, t: 2, w: 5 },
+      { s: 0, t: 3, w: 3 },
+      { s: 0, t: 4, w: 2 },
+      { s: 0, t: 5, w: 1 },
+      { s: 1, t: 2, w: 4 }
+    ];
+
+    function renderDashboard() {
+      const tiles = [
+        ['Contact Intelligence', 'رابطوں کا تجزیہ', '#E6F7EE', 'contacts'],
+        ['Call Intelligence', 'کال اور دورانیہ', '#EFF6FF', 'call'],
+        ['Device Intelligence', 'IMEI / IMSI', '#FFF7ED', 'devices'],
+        ['Timeline Intelligence', 'وقت اور سرگرمی', '#F5F3FF', 'timeline'],
+        ['Evidence & Reports', 'تفتیشی رپورٹ', '#FEF2F2', 'anomalies'],
+        ['Network Intelligence', 'Cell ID / Tower', '#ECFEFF', 'tower']
+      ];
+      return `
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="font-bold" style="font-size:1.15em;">Investigation Analysis Dashboard</div>
+          <div class="grid grid-cols-2 gap-3">
+            ${tiles.map(([en, ur, bg, dest]) => `
+              <button onclick="setTab('${dest}')" class="tile text-left border border-black/5" style="background:${bg};">
+                <div class="font-bold text-[#064E3B]" style="font-size:0.95em;">${en}</div>
+                <div class="text-[#335246] mt-1" style="font-size:0.85em; direction:rtl; text-align:right;">${ur}</div>
+              </button>
+            `).join('')}
+          </div>
+          <button onclick="setTab('graph')" class="w-full py-2.5 rounded-xl gw-bg font-semibold" style="font-size:0.9em;">
+            Open Interactive Communication Network Graph →
+          </button>
+        </div>
+      `;
+    }
+
+    function renderGraph() {
+      const visibleIdx = new Set();
+      graphNodes.forEach((n, i) => { if (!onlyMutual || n.files >= 2) visibleIdx.add(i); });
+      const visEdges = graphEdges.filter(e => e.w >= minEvents && visibleIdx.has(e.s) && visibleIdx.has(e.t));
+      const edgesSvg = visEdges.map(e => {
+        const a = graphNodes[e.s], b = graphNodes[e.t];
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        return `
+          <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#059669" stroke-opacity="0.55" stroke-width="${Math.min(5, 1 + e.w * 0.45)}" />
+          ${showVolume ? `<rect x="${mx - 10}" y="${my - 9}" width="20" height="17" rx="5" fill="#047857"/><text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#FFF" font-size="10" font-weight="bold">${e.w}</text>` : ''}
+        `;
+      }).join('');
+      const nodesSvg = graphNodes.map((n, i) => {
+        if (!visibleIdx.has(i)) return '';
+        const r = sizeByDegree ? (16 + n.deg * 2.5) : (n.hub ? 24 : 18);
+        return `
+          <g>
+            <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${n.hub ? '#064E3B' : (n.files >= 2 ? '#047857' : '#64748B')}" stroke="#FFF" stroke-width="2.5"/>
+            <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="#FFF" font-size="10" font-weight="bold">${n.short}</text>
+            <text x="${n.x}" y="${n.y + r + 13}" text-anchor="middle" fill="#0F241C" font-size="10">${n.id}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <div class="font-bold">Communication Network Graph (Cellebrite-Style)</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Hub: 0300-1111111 • Visible Nodes: ${visibleIdx.size} • Links: ${visEdges.length}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button onclick="onlyMutual=!onlyMutual; render()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold ${onlyMutual ? 'gw-bg border-transparent' : ''}">Mutual / Cross-File</button>
+            <button onclick="sizeByDegree=!sizeByDegree; render()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold ${sizeByDegree ? 'gw-bg border-transparent' : ''}">Size by Degree</button>
+            <button onclick="showVolume=!showVolume; render()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold ${showVolume ? 'gw-bg border-transparent' : ''}">Show Volume</button>
+            <label class="flex items-center gap-2 px-2.5 py-1 rounded-lg border border-[var(--border)]">
+              Min Events: <strong>${minEvents}+</strong>
+              <input type="range" min="1" max="8" value="${minEvents}" oninput="minEvents=Number(this.value); render()" class="w-20 accent-[#047857]"/>
+            </label>
+          </div>
+          <div class="rounded-xl bg-[#F3FAF6] border border-[var(--border)] overflow-x-auto">
+            <svg viewBox="0 0 520 285" class="w-full min-w-[340px]">${edgesSvg}${nodesSvg}</svg>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCall() {
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${[['Incoming','18'],['Outgoing','24'],['Missed','3'],['Answered','39'],['SMS','6'],['Data','34'],['Total Dur','4,820s'],['Avg Dur','123.6s']].map(([k,v]) => `
+            <div class="bg-white border border-[var(--border)] rounded-xl p-3 text-center">
+              <div class="font-bold gw-primary" style="font-size:1.15em;">${v}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${k}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-1 text-xs">
+          <div class="font-bold text-sm mb-1">Call Highlights & Repeated Pairs</div>
+          <div>First Call: 2026-11-20 01:05:12 • Last Call: 2026-12-21 19:18:31</div>
+          <div>Longest Call: 900s (0300-1111111 → 0321-2222222) • Shortest Answered: 2s</div>
+        </div>
+      `;
+    }
+
+    function renderContacts() {
+      return `
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-2">
+          <div class="flex justify-between items-center">
+            <div class="font-bold">Contact Intelligence</div>
+            <div class="flex gap-1 text-xs">
+              ${[10,20,50].map(l => `<button onclick="topLimit=${l}; render()" class="px-2 py-0.5 rounded border border-[var(--border)] ${topLimit===l ? 'gw-bg border-transparent' : ''}">Top ${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">Common across files: 4 • New recent: 2 • Dormant: 1 • Frequency spike: 1</div>
+          <div class="space-y-1.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-[#F3FAF6] flex justify-between"><span class="font-mono font-bold">0321-2222222 (COMMON, SPIKE)</span><span class="gw-primary font-bold">14 calls • 1,420s</span></div>
+            <div class="p-2.5 rounded-xl bg-[#F3FAF6] flex justify-between"><span class="font-mono font-bold">0312-8801414 (COMMON)</span><span class="gw-primary font-bold">9 calls • 540s</span></div>
+            <div class="p-2.5 rounded-xl bg-[#F3FAF6] flex justify-between"><span class="font-mono font-bold">0334-2922897 (NEW)</span><span class="gw-primary font-bold">5 calls • 180s</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTimeline() {
+      const hours = [2,1,0,0,1,2,4,6,8,10,9,7,6,8,11,10,7,9,12,8,6,5,7,4];
+      return `
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="font-bold">Timeline Intelligence (Day vs Night & Silence Gaps)</div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="p-2 rounded-xl bg-[#E6F7EE]"><div class="font-bold gw-primary">71%</div>Day Activity</div>
+            <div class="p-2 rounded-xl bg-[#F3FAF6]"><div class="font-bold text-[#064E3B]">29%</div>Night (22–06)</div>
+            <div class="p-2 rounded-xl bg-[#FFF7ED]"><div class="font-bold text-[#D97706]">49.2h</div>Max Silence Gap</div>
+          </div>
+          <div class="flex items-end gap-1 h-24 pt-2">
+            ${hours.map((v, h) => `<div title="${h}:00 (${v})" class="flex-1 rounded-t" style="height:${Math.max(8, v*7)}%; background:${h>=22||h<6 ? '#064E3B' : '#10B981'};"></div>`).join('')}
+          </div>
+          <div class="flex justify-between text-xs text-[var(--muted-foreground)]"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+        </div>
+      `;
+    }
+
+    function renderDevices() {
+      return `
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs">
+          <div class="font-bold text-sm">Device & SIM Intelligence (IMEI / IMSI)</div>
+          <div class="p-2.5 rounded-xl bg-[#F3FAF6]"><strong>IMEI 354414480135520</strong> • Linked IMSIs: 410010251680676, 410019998887776 <span class="text-[#D97706] font-bold">(Multi-SIM)</span></div>
+          <div class="p-2.5 rounded-xl bg-[#F3FAF6]"><strong>IMSI 410040620685077</strong> • Linked IMEIs: 357049883506740</div>
+          <div class="p-2.5 rounded-xl bg-[#FFF7ED] text-[#92400E]">Device Change Detected: 2026-12-03 02:15 (IMEI switched in zong.xlsx #Row 2)</div>
+        </div>
+      `;
+    }
+
+    function renderTower() {
+      return `
+        <div class="bg-[#FFFBEB] border border-[#F59E0B] text-[#92400E] rounded-xl p-3 text-xs font-medium">
+          ⚠ Note: Tower / Cell ID records indicate approximate sector coverage, NOT exact GPS location.
+        </div>
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs">
+          <div class="font-bold text-sm">Tower & Network Usage (Kot Addu / Layyah)</div>
+          <div class="p-2.5 rounded-xl bg-[#F3FAF6]"><strong>Cell 204B301 • LAC 204B</strong> — LRUR2275 Irrigation Colony Kot Addu (30.50725, 70.956185)</div>
+          <div class="p-2.5 rounded-xl bg-[#F3FAF6]"><strong>Cell 14342 • LAC 43602</strong> — Adda Pehar Pre Kot Addu Road Layyah (30.69795, 70.94308)</div>
+        </div>
+      `;
+    }
+
+    function renderAnomalies() {
+      return `
+        <div class="bg-[#FFFBEB] border border-[#F59E0B] text-[#92400E] rounded-xl p-3 text-xs font-medium">
+          ⚠ These are analytical indicators only, NOT proof of wrongdoing or criminal intent.
+        </div>
+        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-[#FEF2F2] text-[#991B1B]"><strong>[HIGH]</strong> Call volume spike detected on 2026-12-21 (36 events vs avg 7.5).</div>
+          <div class="p-2.5 rounded-xl bg-[#FFF7ED] text-[#92400E]"><strong>[MEDIUM]</strong> Elevated night-time activity (22:00–05:59) ratio.</div>
+          <div class="p-2.5 rounded-xl bg-[#EFF6FF] text-[#1E3A8A]"><strong>[INFO]</strong> Unusually long call (900s) — Ref: zong.xlsx #Row 2.</div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const c = document.getElementById('content');
+      if (tab === 'dashboard') c.innerHTML = renderDashboard();
+      else if (tab === 'graph') c.innerHTML = renderGraph();
+      else if (tab === 'call') c.innerHTML = renderCall();
+      else if (tab === 'contacts') c.innerHTML = renderContacts();
+      else if (tab === 'timeline') c.innerHTML = renderTimeline();
+      else if (tab === 'devices') c.innerHTML = renderDevices();
+      else if (tab === 'tower') c.innerHTML = renderTower();
+      else c.innerHTML = renderAnomalies();
+    }
+    const params = new URLSearchParams(window.location.search);
+    const initialTab = params.get('tab');
+    const validTabs = ['dashboard','graph','call','contacts','timeline','devices','tower','anomalies'];
+    setTab(validTabs.includes(initialTab) ? initialTab : 'dashboard');
+  </script>
+</body>
+</html>

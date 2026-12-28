@@ -10,6 +10,7 @@ import com.cdr.analyzer.data.local.entity.ImportedFileEntity
 import com.cdr.analyzer.data.local.entity.RecordValidationLogEntity
 import com.cdr.analyzer.data.model.CrossFileComparisonSummary
 import com.cdr.analyzer.data.model.FieldValidationStat
+import com.cdr.analyzer.data.model.InvestigationSummary
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
@@ -27,7 +28,9 @@ data class CaseReportPayload(
     val qualityReports: List<DataQualityReportEntity>,
     val duplicates: List<DuplicateDetectionResultEntity>,
     val validationLogs: List<RecordValidationLogEntity>,
-    val isIndividualFileReport: Boolean = false
+    val isIndividualFileReport: Boolean = false,
+    val investigation: InvestigationSummary? = null,
+    val analystFindings: String = ""
 )
 
 /**
@@ -87,6 +90,53 @@ object ReportGenerator {
             val warnings = parseStringList(q.normalizationWarningsJson)
             warnings.forEach { w -> lines.add("   ! Warning: $w") }
         }
+
+        payload.investigation?.let { inv ->
+            lines.add("--- INVESTIGATION REPORT: CALL SUMMARY ---")
+            lines.add("Incoming=${inv.call.incomingCalls}, Outgoing=${inv.call.outgoingCalls}, Missed=${inv.call.missedCalls}, Answered=${inv.call.answeredCalls}, SMS=${inv.call.smsCount}, Data=${inv.call.dataCount}")
+            lines.add("Total Duration=${inv.call.totalDurationSeconds}s, Average=${inv.call.averageDurationSeconds}s, Longest=${inv.call.longestCall?.durationSeconds ?: 0}s, Shortest Answered=${inv.call.shortestAnsweredCall?.durationSeconds ?: 0}s")
+            if (inv.call.repeatedPairs.isNotEmpty()) {
+                lines.add("Repeated Pairs (top 5): " + inv.call.repeatedPairs.take(5).joinToString("; ") { "${it.callingNumber}->${it.calledNumber} (${it.count}x)" })
+            }
+
+            lines.add("--- CONTACT INTELLIGENCE ---")
+            lines.add("Unique=${inv.contacts.totalUniqueContacts}, Common=${inv.contacts.commonContactsCount}, New=${inv.contacts.newContacts.size}, Dormant=${inv.contacts.dormantContacts.size}, Spiked=${inv.contacts.spikedContacts.size}")
+            inv.contacts.topContacts.take(10).forEach { c ->
+                lines.add("• ${c.phoneNumber}: Calls=${c.totalCalls}, In=${c.incomingCalls}, Out=${c.outgoingCalls}, Dur=${c.totalDurationSeconds}s")
+            }
+
+            lines.add("--- TIMELINE INTELLIGENCE ---")
+            lines.add("Day=${inv.timeline.dayActivityCount}, Night=${inv.timeline.nightActivityCount} (${inv.timeline.nightActivityPercent}%), Silence Gaps=${inv.timeline.longestSilenceGaps.size}")
+            lines.add("Shift: ${inv.timeline.timingShiftSummary}")
+
+            lines.add("--- DEVICE & SIM INTELLIGENCE (IMEI / IMSI) ---")
+            lines.add("Unique IMEIs=${inv.devices.imeiList.size}, Unique IMSIs=${inv.devices.imsiList.size}, Multi-IMSI IMEIs=${inv.devices.imeisWithMultipleImsis.size}, Multi-IMEI IMSIs=${inv.devices.imsisWithMultipleImeis.size}, Changes=${inv.devices.changeHistory.size}")
+
+            lines.add("--- TOWER & NETWORK ANALYSIS ---")
+            lines.add("Unique Cells=${inv.network.uniqueCellCount}, Unique LACs=${inv.network.uniqueLacCount}, Geo Points=${inv.network.geoPointCount}, Transitions=${inv.network.transitions.size}")
+            lines.add("DISCLAIMER: ${inv.network.disclaimer}")
+
+            lines.add("--- COMMUNICATION NETWORK GRAPH ---")
+            lines.add("Nodes=${inv.graph.nodes.size}, Edges=${inv.graph.edges.size}, Central Hub=${inv.graph.centralHubNumber ?: "N/A"}, Cross-File Bridges=${inv.graph.sharedBridgeCount}")
+
+            lines.add("--- ANOMALY INDICATORS ---")
+            lines.add("DISCLAIMER: ${inv.anomalies.disclaimer}")
+            if (inv.anomalies.items.isEmpty()) {
+                lines.add("No notable anomalies detected.")
+            } else {
+                inv.anomalies.items.take(12).forEach { a ->
+                    lines.add("• [${a.severity}] ${a.title}: ${a.description}" + (a.evidenceRef?.let { " (Ref: $it)" } ?: ""))
+                }
+            }
+        }
+
+        lines.add("--- EVIDENCE REFERENCE ---")
+        payload.files.forEach { f ->
+            lines.add("• ${f.fileName}: Rows=${f.totalRows}, Imported=${dateFmt.format(Date(f.importedAt))}, Delimiter=${f.delimiter}, Encoding=${f.encoding}")
+        }
+
+        lines.add("--- ANALYST FINDINGS ---")
+        lines.add(payload.analystFindings.ifBlank { "No analyst notes recorded yet." })
         return lines
     }
 
@@ -262,12 +312,42 @@ object ReportGenerator {
             }
         }
 
+        val investigationRows = buildList<List<String>> {
+            add(listOf("Section", "Metric / Indicator", "Value / Details"))
+            payload.investigation?.let { inv ->
+                add(listOf("Call Summary", "Incoming / Outgoing / Missed / Answered", "${inv.call.incomingCalls} / ${inv.call.outgoingCalls} / ${inv.call.missedCalls} / ${inv.call.answeredCalls}"))
+                add(listOf("Call Summary", "Total / Average Duration (s)", "${inv.call.totalDurationSeconds} / ${inv.call.averageDurationSeconds}"))
+                add(listOf("Call Summary", "Longest Call (s)", "${inv.call.longestCall?.durationSeconds ?: 0}"))
+                add(listOf("Contacts", "Unique / Common / New / Dormant / Spiked", "${inv.contacts.totalUniqueContacts} / ${inv.contacts.commonContactsCount} / ${inv.contacts.newContacts.size} / ${inv.contacts.dormantContacts.size} / ${inv.contacts.spikedContacts.size}"))
+                add(listOf("Timeline", "Day / Night Activity (%)", "${inv.timeline.dayActivityCount} / ${inv.timeline.nightActivityCount} (${inv.timeline.nightActivityPercent}%)"))
+                add(listOf("Timeline", "Pattern Shift", inv.timeline.timingShiftSummary))
+                add(listOf("IMEI / IMSI", "Unique IMEIs / IMSIs / Changes", "${inv.devices.imeiList.size} / ${inv.devices.imsiList.size} / ${inv.devices.changeHistory.size}"))
+                add(listOf("IMEI / IMSI", "Multi-IMSI IMEIs / Multi-IMEI IMSIs", "${inv.devices.imeisWithMultipleImsis.size} / ${inv.devices.imsisWithMultipleImeis.size}"))
+                add(listOf("Tower Analysis", "Unique Cells / LACs / Geo Points", "${inv.network.uniqueCellCount} / ${inv.network.uniqueLacCount} / ${inv.network.geoPointCount}"))
+                add(listOf("Tower Disclaimer", "Notice", inv.network.disclaimer))
+                add(listOf("Network Graph", "Nodes / Edges / Central Hub", "${inv.graph.nodes.size} / ${inv.graph.edges.size} / ${inv.graph.centralHubNumber ?: "N/A"}"))
+            }
+            add(listOf("Analyst Findings", "Notes", payload.analystFindings.ifBlank { "No analyst notes recorded." }))
+        }
+
+        val anomalyRows = buildList<List<String>> {
+            add(listOf("Category", "Severity", "Title", "Description", "Evidence Reference"))
+            payload.investigation?.anomalies?.let { rep ->
+                add(listOf("DISCLAIMER", "INFO", "Analytical Notice", rep.disclaimer, ""))
+                rep.items.forEach { a ->
+                    add(listOf(a.category, a.severity.name, a.title, a.description, a.evidenceRef.orEmpty()))
+                }
+            }
+        }
+
         val sheets = listOf(
             "Summary" to summaryRows,
             "Source Comparison" to sourceRows,
             "Common Contacts" to commonContactRows,
             "Data Quality" to qualityRows,
-            "Duplicates" to duplicateRows
+            "Duplicates" to duplicateRows,
+            "Investigation" to investigationRows,
+            "Anomalies" to anomalyRows
         )
 
         ZipOutputStream(FileOutputStream(outputFile)).use { zip ->

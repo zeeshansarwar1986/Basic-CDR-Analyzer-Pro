@@ -71,6 +71,7 @@ fun DashboardScreen(
     onSelectCase: (Long) -> Unit,
     onCreateCase: (String, String) -> Unit,
     onNavigateImport: () -> Unit,
+    onNavigateIntel: () -> Unit,
     onNavigateProfiles: () -> Unit,
     onNavigateComparison: () -> Unit,
     onNavigateQuality: () -> Unit,
@@ -205,6 +206,71 @@ fun DashboardScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // 2x3 Bilingual Investigation Analysis Dashboard (matching user design)
+        item {
+            Text(
+                text = "Investigation Analysis Dashboard",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    InvestigationTile(
+                        title = "Contact Intelligence",
+                        urdu = "رابطوں کا تجزیہ",
+                        bg = Color(0xFFE6F7EE),
+                        icon = Icons.Default.FolderOpen,
+                        onClick = onNavigateIntel,
+                        modifier = Modifier.weight(1f)
+                    )
+                    InvestigationTile(
+                        title = "Call Intelligence",
+                        urdu = "کال اور دورانیہ",
+                        bg = Color(0xFFEFF6FF),
+                        icon = Icons.Default.Description,
+                        onClick = onNavigateIntel,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    InvestigationTile(
+                        title = "Device Intelligence",
+                        urdu = "IMEI / IMSI",
+                        bg = Color(0xFFFFF7ED),
+                        icon = Icons.Default.Memory,
+                        onClick = onNavigateIntel,
+                        modifier = Modifier.weight(1f)
+                    )
+                    InvestigationTile(
+                        title = "Timeline Intelligence",
+                        urdu = "وقت اور سرگرمی",
+                        bg = Color(0xFFF5F3FF),
+                        icon = Icons.Default.FormatSize,
+                        onClick = onNavigateIntel,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    InvestigationTile(
+                        title = "Evidence & Reports",
+                        urdu = "تفتیشی رپورٹ",
+                        bg = Color(0xFFFEF2F2),
+                        icon = Icons.Default.TableChart,
+                        onClick = onNavigateIntel,
+                        modifier = Modifier.weight(1f)
+                    )
+                    InvestigationTile(
+                        title = "Network Intelligence",
+                        urdu = "Cell ID / Tower",
+                        bg = Color(0xFFECFEFF),
+                        icon = Icons.Default.Verified,
+                        onClick = onNavigateIntel,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -416,3 +482,33 @@ private fun DashboardFeatureCard(
         }
     }
 }
+
+@Composable
+private fun InvestigationTile(
+    title: String,
+    urdu: String,
+    bg: Color,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = bg)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Icon(icon, contentDescription = null, tint = DeepGreen, modifier = Modifier.size(22.dp))
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium, color = DeepGreen, fontWeight = FontWeight.Bold)
+            Text(urdu, style = MaterialTheme.typography.bodySmall, color = Color(0xFF335246))
+        }
+    }
+}
+

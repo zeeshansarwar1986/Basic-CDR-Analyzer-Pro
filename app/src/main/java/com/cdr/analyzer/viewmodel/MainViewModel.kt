@@ -18,6 +18,7 @@ import com.cdr.analyzer.data.model.CsvInspectionResult
 import com.cdr.analyzer.data.model.DashboardSummary
 import com.cdr.analyzer.data.model.DuplicateHandlingMode
 import com.cdr.analyzer.data.model.DurationFormat
+import com.cdr.analyzer.data.model.InvestigationSummary
 import com.cdr.analyzer.data.repository.ImportCommitOptions
 import com.cdr.analyzer.report.ReportGenerator
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _filteredRecords = MutableStateFlow<List<CdrRecordEntity>>(emptyList())
     val filteredRecords: StateFlow<List<CdrRecordEntity>> = _filteredRecords.asStateFlow()
+
+    private val _investigationSummary = MutableStateFlow<InvestigationSummary?>(null)
+    val investigationSummary: StateFlow<InvestigationSummary?> = _investigationSummary.asStateFlow()
+
+    private val _analystFindings = MutableStateFlow("")
+    val analystFindings: StateFlow<String> = _analystFindings.asStateFlow()
 
     val cases: StateFlow<List<CdrCaseEntity>> = repo.observeCases()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -337,6 +344,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isBusy.value = true
             try {
                 repo.refreshDuplicatesAndComparison(caseId, _duplicateMode.value)
+                _investigationSummary.value = repo.computeInvestigationSummary(caseId, _duplicateMode.value)
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun setAnalystFindings(text: String) {
+        _analystFindings.value = text
+    }
+
+    fun refreshInvestigation() {
+        val caseId = _activeCaseId.value ?: return
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                _investigationSummary.value = repo.computeInvestigationSummary(caseId, _duplicateMode.value)
             } finally {
                 _isBusy.value = false
             }
@@ -363,6 +387,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isBusy.value = true
             try {
                 repo.reprocessFile(file.fileId, mapping, dateFormat, timeFormat, durationFormat)
+                _investigationSummary.value = repo.computeInvestigationSummary(file.caseId, _duplicateMode.value)
                 _statusMessage.value = "Reprocessed '${file.fileName}' with updated mapping."
             } finally {
                 _isBusy.value = false
@@ -377,7 +402,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isBusy.value = true
             try {
-                val payload = repo.buildReportPayload(caseId, fileId)
+                val payload = repo.buildReportPayload(caseId, fileId, _analystFindings.value)
                 if (payload == null) {
                     _statusMessage.value = "No imported files available to report."
                     return@launch
@@ -401,7 +426,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isBusy.value = true
             try {
-                val payload = repo.buildReportPayload(caseId, fileId)
+                val payload = repo.buildReportPayload(caseId, fileId, _analystFindings.value)
                 if (payload == null) {
                     _statusMessage.value = "No imported files available to report."
                     return@launch

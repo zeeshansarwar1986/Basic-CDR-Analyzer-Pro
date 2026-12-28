@@ -119,26 +119,41 @@ object AutoColumnDetectionEngine {
         val usedIndices = mutableSetOf<Int>()
         val warnings = mutableListOf<String>()
 
-        // Pass 1: exact / strong normalized header matching
-        headers.forEachIndexed { idx, rawHeader ->
-            val norm = CsvParserUtils.normalizeHeader(rawHeader)
-            if (norm.isEmpty()) return@forEachIndexed
-            val bestField = HEADER_ALIASES.entries
-                .filter { it.key.name !in mapping }
-                .firstOrNull { (_, aliases) -> norm in aliases }
-                ?.key
-            if (bestField != null) {
-                mapping[bestField.name] = idx
-                usedIndices.add(idx)
+        val normHeaders = headers.map { CsvParserUtils.normalizeHeader(it) }
+        val nonMappingTokens = setOf(
+            "network_volume", "volume", "end_date", "end_time", "cell_sector",
+            "sector", "node_id", "port", "azimuth", "ip", "ip_address"
+        )
+
+        // Pass 1: exact normalized header matching ordered by field alias priority
+        for ((field, aliases) in HEADER_ALIASES) {
+            if (field.name in mapping) continue
+            // Don't map standalone DATE/TIME if DATE_TIME is already matched (avoid grabbing End Date/End Time)
+            if ((field == CdrField.DATE || field == CdrField.TIME) && CdrField.DATE_TIME.name in mapping) {
+                continue
+            }
+            for (alias in aliases) {
+                val matchedIdx = normHeaders.indices.firstOrNull { idx ->
+                    idx !in usedIndices && normHeaders[idx] == alias
+                }
+                if (matchedIdx != null) {
+                    mapping[field.name] = matchedIdx
+                    usedIndices.add(matchedIdx)
+                    break
+                }
             }
         }
 
-        // Pass 2: fuzzy substring header matching for remaining columns
-        headers.forEachIndexed { idx, rawHeader ->
+        // Pass 2: fuzzy substring header matching for remaining columns (skipping known technical non-mapped fields)
+        headers.forEachIndexed { idx, _ ->
             if (idx in usedIndices) return@forEachIndexed
-            val norm = CsvParserUtils.normalizeHeader(rawHeader)
+            val norm = normHeaders[idx]
+            if (norm.isEmpty() || norm in nonMappingTokens) return@forEachIndexed
             val bestField = HEADER_ALIASES.entries
-                .filter { it.key.name !in mapping }
+                .filter { (f, _) ->
+                    f.name !in mapping &&
+                        !((f == CdrField.DATE || f == CdrField.TIME) && CdrField.DATE_TIME.name in mapping)
+                }
                 .firstOrNull { (_, aliases) ->
                     aliases.any { alias ->
                         alias.length >= 4 && (norm.contains(alias) || alias.contains(norm))

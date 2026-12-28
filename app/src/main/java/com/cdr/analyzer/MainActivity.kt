@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +39,7 @@ import com.cdr.analyzer.ui.screens.ComparisonScreen
 import com.cdr.analyzer.ui.screens.DashboardScreen
 import com.cdr.analyzer.ui.screens.DataQualityScreen
 import com.cdr.analyzer.ui.screens.ImportScreen
+import com.cdr.analyzer.ui.screens.InvestigationScreen
 import com.cdr.analyzer.ui.screens.ProfilesScreen
 import com.cdr.analyzer.ui.theme.BasicCdrTheme
 import com.cdr.analyzer.viewmodel.MainViewModel
@@ -45,9 +47,10 @@ import com.cdr.analyzer.viewmodel.MainViewModel
 private enum class AppTab(val label: String, val icon: ImageVector) {
     DASHBOARD("Home", Icons.Default.Dashboard),
     IMPORT("Import", Icons.Default.UploadFile),
-    PROFILES("Profiles", Icons.Default.Memory),
+    INTEL("Intel", Icons.Default.Policy),
     COMPARE("Compare", Icons.AutoMirrored.Filled.CompareArrows),
-    QUALITY("Quality", Icons.Default.Verified)
+    QUALITY("Quality", Icons.Default.Verified),
+    PROFILES("Profiles", Icons.Default.Memory)
 }
 
 class MainActivity : ComponentActivity() {
@@ -99,9 +102,17 @@ class MainActivity : ComponentActivity() {
                 val duplicateMode by viewModel.duplicateMode.collectAsState()
                 val qualityReports by viewModel.qualityReports.collectAsState()
                 val filteredRecords by viewModel.filteredRecords.collectAsState()
+                val investigationSummary by viewModel.investigationSummary.collectAsState()
+                val analystFindings by viewModel.analystFindings.collectAsState()
                 val isBusy by viewModel.isBusy.collectAsState()
                 val statusMsg by viewModel.statusMessage.collectAsState()
                 val exportedFile by viewModel.lastExportedFile.collectAsState()
+
+                LaunchedEffect(currentTab) {
+                    if (currentTab == AppTab.INTEL && investigationSummary == null) {
+                        viewModel.refreshInvestigation()
+                    }
+                }
 
                 LaunchedEffect(statusMsg) {
                     statusMsg?.let {
@@ -165,6 +176,7 @@ class MainActivity : ComponentActivity() {
                                 onSelectCase = viewModel::selectCase,
                                 onCreateCase = viewModel::createCase,
                                 onNavigateImport = { currentTab = AppTab.IMPORT },
+                                onNavigateIntel = { currentTab = AppTab.INTEL },
                                 onNavigateProfiles = { currentTab = AppTab.PROFILES },
                                 onNavigateComparison = { currentTab = AppTab.COMPARE },
                                 onNavigateQuality = { currentTab = AppTab.QUALITY },
@@ -178,6 +190,14 @@ class MainActivity : ComponentActivity() {
                                 onApplyProfile = viewModel::reinspectPendingWithProfile,
                                 onRemovePending = viewModel::removePendingImport,
                                 onCommitImport = viewModel::commitPendingImport
+                            )
+                            AppTab.INTEL -> InvestigationScreen(
+                                summary = investigationSummary,
+                                analystFindings = analystFindings,
+                                onAnalystFindingsChange = viewModel::setAnalystFindings,
+                                onRefresh = viewModel::refreshInvestigation,
+                                onExportPdf = { viewModel.exportPdfReport(null) },
+                                onExportExcel = { viewModel.exportExcelReport(null) }
                             )
                             AppTab.PROFILES -> ProfilesScreen(
                                 profiles = profiles,

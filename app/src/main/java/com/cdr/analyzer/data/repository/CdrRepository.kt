@@ -18,10 +18,12 @@ import com.cdr.analyzer.data.model.CrossFileComparisonSummary
 import com.cdr.analyzer.data.model.CsvInspectionResult
 import com.cdr.analyzer.data.model.DuplicateHandlingMode
 import com.cdr.analyzer.data.model.DurationFormat
+import com.cdr.analyzer.data.model.InvestigationSummary
 import com.cdr.analyzer.engine.CsvFormatMemoryEngine
 import com.cdr.analyzer.engine.CsvParserUtils
 import com.cdr.analyzer.engine.CrossFileComparisonEngine
 import com.cdr.analyzer.engine.DuplicateDetectionEngine
+import com.cdr.analyzer.engine.InvestigationIntelligenceEngine
 import com.cdr.analyzer.engine.RecordNormalizerAndValidator
 import com.cdr.analyzer.engine.XlsxParserUtils
 import com.cdr.analyzer.report.CaseReportPayload
@@ -579,7 +581,19 @@ class CdrRepository(private val db: CdrDatabase) {
     suspend fun getValidationLogsForFile(fileId: Long): List<RecordValidationLogEntity> =
         withContext(Dispatchers.IO) { db.validationLogDao().getLogsForFile(fileId, 2000) }
 
-    suspend fun buildReportPayload(caseId: Long, fileId: Long? = null): CaseReportPayload? =
+    suspend fun computeInvestigationSummary(
+        caseId: Long,
+        duplicateMode: DuplicateHandlingMode = DuplicateHandlingMode.MARK_PROBABLE
+    ): InvestigationSummary = withContext(Dispatchers.IO) {
+        val records = db.recordDao().getRecordsForCase(caseId)
+        InvestigationIntelligenceEngine.analyze(caseId, records, duplicateMode)
+    }
+
+    suspend fun buildReportPayload(
+        caseId: Long,
+        fileId: Long? = null,
+        analystFindings: String = ""
+    ): CaseReportPayload? =
         withContext(Dispatchers.IO) {
             val caseEntity = db.caseDao().getCaseById(caseId) ?: return@withContext null
             val allFiles = db.importedFileDao().getFilesForCase(caseId)
@@ -604,6 +618,7 @@ class CdrRepository(private val db: CdrDatabase) {
                 allRecords = allRecords,
                 overlappingRecordsCount = dups.count { it.isCrossFile }
             )
+            val investigation = InvestigationIntelligenceEngine.analyze(caseId, allRecords)
 
             CaseReportPayload(
                 caseEntity = caseEntity,
@@ -612,7 +627,9 @@ class CdrRepository(private val db: CdrDatabase) {
                 qualityReports = reports,
                 duplicates = dups,
                 validationLogs = logs,
-                isIndividualFileReport = fileId != null
+                isIndividualFileReport = fileId != null,
+                investigation = investigation,
+                analystFindings = analystFindings
             )
         }
 

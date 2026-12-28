@@ -5,14 +5,19 @@ Built with **Kotlin**, **Jetpack Compose (Material 3 — Green & White Theme)**,
 
 ---
 
-## Direct APK Downloads (v1.2.0)
-- **Main App APK (16 MB):** [`releases/BasicCDRAnalyzerPro-v1.2.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/BasicCDRAnalyzerPro-v1.2.0-debug.apk) *(Supports both CSV & Excel `.xlsx` CDR files!)*
+## Direct APK Downloads (v1.3.0)
+- **Main App APK (16 MB):** [`releases/BasicCDRAnalyzerPro-v1.3.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/BasicCDRAnalyzerPro-v1.3.0-debug.apk) *(Includes Investigation Intelligence Suite, 2×3 Bilingual Dashboard, Cellebrite-style Network Graph, native `.xlsx` & `.csv` support!)*
 - **Companion KeyGen APK (15 MB):** [`releases/CDRAnalyzerKeyGen-v1.0.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/CDRAnalyzerKeyGen-v1.0.0-debug.apk)
 
 ---
 
-## App Screenshots & Interactive Preview
-- **Interactive HTML Preview:** [`docs/app_preview.html`](docs/app_preview.html) *(supports `?tab=activation|home|import|profiles|compare|quality` and live `S / M / L / XL` font scaling)*
+## App Screenshots & Interactive Previews
+- **CDR Intelligence Pro Preview (v1.3.0):** [`docs/cdr_intelligence_pro_preview.html`](docs/cdr_intelligence_pro_preview.html) *(supports `?tab=dashboard|graph|call|contacts|timeline|devices|tower|anomalies` and live `S / M / L / XL` font scaling)*
+- **Core App Preview:** [`docs/app_preview.html`](docs/app_preview.html)
+
+| Investigation Analysis Dashboard (2×3 Bilingual) | Interactive Network Graph (Cellebrite-Style) |
+| :---: | :---: |
+| ![Investigation Dashboard](docs/screenshots/investigation_dashboard.png) | ![Network Graph](docs/screenshots/network_graph.png) |
 
 | Activation Gate (Device ID) | Dashboard (Green & White) | Multi-CSV Import |
 | :---: | :---: | :---: |
