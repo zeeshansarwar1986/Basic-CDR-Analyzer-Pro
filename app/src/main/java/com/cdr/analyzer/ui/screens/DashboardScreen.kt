@@ -1,7 +1,9 @@
 package com.cdr.analyzer.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.UploadFile
@@ -40,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +53,10 @@ import androidx.compose.ui.unit.dp
 import com.cdr.analyzer.data.local.entity.CdrCaseEntity
 import com.cdr.analyzer.data.model.DashboardSummary
 import com.cdr.analyzer.ui.components.QualityGauge
+import com.cdr.analyzer.ui.theme.BrightEmerald
+import com.cdr.analyzer.ui.theme.DeepGreen
+import com.cdr.analyzer.ui.theme.FontScaleOption
+import com.cdr.analyzer.ui.theme.MintContainer
 import com.cdr.analyzer.ui.theme.NavyPrimary
 import com.cdr.analyzer.ui.theme.QualityGood
 import com.cdr.analyzer.ui.theme.TealAccent
@@ -55,6 +65,9 @@ import com.cdr.analyzer.ui.theme.TealAccent
 fun DashboardScreen(
     summary: DashboardSummary,
     cases: List<CdrCaseEntity>,
+    licenseTier: String?,
+    fontScaleOption: FontScaleOption,
+    onFontScaleChange: (FontScaleOption) -> Unit,
     onSelectCase: (Long) -> Unit,
     onCreateCase: (String, String) -> Unit,
     onNavigateImport: () -> Unit,
@@ -72,25 +85,98 @@ fun DashboardScreen(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Modern Green & White Gradient Header Banner
         item {
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Basic CDR Analyzer Pro", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        text = "Offline forensic CDR workspace • ${summary.totalRecordsCount} normalized records",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(BrightEmerald, NavyPrimary, DeepGreen)
+                        )
                     )
+                    .padding(18.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Basic CDR Analyzer Pro",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "100% Offline • ${summary.totalRecordsCount} normalized records",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MintContainer
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.2f))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "${licenseTier ?: "PRO"} ACTIVE",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { showNewCaseDialog = true },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
+                            Spacer(Modifier.width(4.dp))
+                            Text("New Case", color = Color.White)
+                        }
+                    }
                 }
-                OutlinedButton(onClick = { showNewCaseDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Case")
+            }
+        }
+
+        // Accessibility Font Size Bar (for low-vision users)
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.FormatSize, contentDescription = null, tint = NavyPrimary, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("Text Size", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            Text("فونٹ سائز", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FontScaleOption.entries.forEach { opt ->
+                            FilterChip(
+                                selected = fontScaleOption == opt,
+                                onClick = { onFontScaleChange(opt) },
+                                label = { Text(opt.code, fontWeight = FontWeight.Bold) }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -99,6 +185,7 @@ fun DashboardScreen(
         if (cases.isNotEmpty()) {
             item {
                 Card(
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -154,6 +241,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onNavigateQuality),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
@@ -185,7 +273,8 @@ fun DashboardScreen(
                         Text(
                             text = "Tap to inspect invalid, incomplete & duplicate logs →",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NavyPrimary
+                            color = NavyPrimary,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -198,7 +287,10 @@ fun DashboardScreen(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = onNavigateImport,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Default.UploadFile, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
@@ -211,7 +303,8 @@ fun DashboardScreen(
             ) {
                 OutlinedButton(
                     onClick = onExportPdf,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -219,7 +312,8 @@ fun DashboardScreen(
                 }
                 OutlinedButton(
                     onClick = onExportExcel,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -284,6 +378,7 @@ private fun DashboardFeatureCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -293,8 +388,16 @@ private fun DashboardFeatureCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(accentColor.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
                     Column {
                         Text(title, style = MaterialTheme.typography.titleMedium)
                         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.content.FileProvider
+import com.cdr.analyzer.data.local.LicenseManager
+import com.cdr.analyzer.ui.screens.ActivationScreen
 import com.cdr.analyzer.ui.screens.ComparisonScreen
 import com.cdr.analyzer.ui.screens.DashboardScreen
 import com.cdr.analyzer.ui.screens.DataQualityScreen
@@ -55,7 +57,34 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            BasicCdrTheme {
+            var fontScaleOption by remember { mutableStateOf(LicenseManager.getFontScaleOption(this)) }
+            var licenseState by remember { mutableStateOf(LicenseManager.getLicenseState(this)) }
+
+            BasicCdrTheme(fontScaleOption = fontScaleOption) {
+                if (!licenseState.isActivated) {
+                    ActivationScreen(
+                        deviceId = licenseState.deviceId,
+                        fontScaleOption = fontScaleOption,
+                        onFontScaleChange = { opt ->
+                            fontScaleOption = opt
+                            LicenseManager.setFontScaleOption(this, opt)
+                        },
+                        onActivate = { key ->
+                            val result = LicenseManager.tryActivate(this, key)
+                            result.fold(
+                                onSuccess = { activated ->
+                                    licenseState = activated
+                                    null
+                                },
+                                onFailure = { err ->
+                                    err.message ?: "Invalid activation key."
+                                }
+                            )
+                        }
+                    )
+                    return@BasicCdrTheme
+                }
+
                 var currentTab by remember { mutableStateOf(AppTab.DASHBOARD) }
                 val snackbarHostState = remember { SnackbarHostState() }
 
@@ -127,6 +156,12 @@ class MainActivity : ComponentActivity() {
                             AppTab.DASHBOARD -> DashboardScreen(
                                 summary = summary,
                                 cases = cases,
+                                licenseTier = licenseState.tier,
+                                fontScaleOption = fontScaleOption,
+                                onFontScaleChange = { opt ->
+                                    fontScaleOption = opt
+                                    LicenseManager.setFontScaleOption(this@MainActivity, opt)
+                                },
                                 onSelectCase = viewModel::selectCase,
                                 onCreateCase = viewModel::createCase,
                                 onNavigateImport = { currentTab = AppTab.IMPORT },

@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "BasicCDRAnalyzerPro"
 include(":app")
+include(":keygen-app")
