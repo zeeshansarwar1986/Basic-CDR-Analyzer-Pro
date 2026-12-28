@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Basic CDR Analyzer Pro — مکمل اردو یوزر گائیڈ</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm 16mm 14mm;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "FreeSerif", "DejaVu Sans", serif;
+    direction: rtl;
+    text-align: right;
+    color: #0F172A;
+    line-height: 1.85;
+    font-size: 11.5pt;
+    margin: 0;
+    padding: 0;
+  }
+  .cover {
+    background: linear-gradient(135deg, #1E3A8A 0%, #0D9488 100%);
+    color: #FFFFFF;
+    padding: 28px 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+  .cover h1 {
+    margin: 0 0 8px 0;
+    font-size: 22pt;
+    font-weight: bold;
+  }
+  .cover p {
+    margin: 4px 0;
+    font-size: 11.5pt;
+    color: #E0F2FE;
+  }
+  .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 9.5pt;
+    margin-left: 6px;
+    margin-top: 8px;
+  }
+  h2 {
+    color: #1E3A8A;
+    border-bottom: 2px solid #0D9488;
+    padding-bottom: 4px;
+    margin-top: 22px;
+    margin-bottom: 10px;
+    font-size: 15pt;
+    page-break-after: avoid;
+  }
+  h3 {
+    color: #0F172A;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    font-size: 12.5pt;
+    page-break-after: avoid;
+  }
+  .card {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-right: 5px solid #1E3A8A;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 10px 0;
+    page-break-inside: avoid;
+  }
+  .card.teal { border-right-color: #0D9488; }
+  .card.green { border-right-color: #15803D; background: #F0FDF4; }
+  .card.warn { border-right-color: #D97706; background: #FFFBEB; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 10.5pt;
+    page-break-inside: avoid;
+  }
+  th {
+    background: #1E3A8A;
+    color: #FFFFFF;
+    padding: 8px 10px;
+    border: 1px solid #1E3A8A;
+    text-align: right;
+  }
+  td {
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  ul, ol { margin: 6px 0 10px 0; padding-right: 22px; }
+  li { margin-bottom: 4px; }
+  .code {
+    direction: ltr;
+    unicode-bidi: embed;
+    font-family: "DejaVu Sans Mono", monospace;
+    background: #E2E8F0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 9.5pt;
+  }
+  .footer {
+    margin-top: 24px;
+    padding-top: 8px;
+    border-top: 1px solid #CBD5E1;
+    font-size: 9.5pt;
+    color: #475569;
+    text-align: center;
+  }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Basic CDR Analyzer Pro</h1>
+  <p>مکمل اردو یوزر گائیڈ — ایپلیکیشن استعمال کرنے کا مرحلہ وار طریقہ</p>
+  <p>آف لائن اینڈرائیڈ CDR فرانزک تجزیہ، آٹو فارمیٹ میموری، ملٹی فائل موازنہ اور ڈیٹا کوالٹی انجن</p>
+  <div>
+    <span class="badge">ورژن 1.0.0</span>
+    <span class="badge">100% آف لائن</span>
+    <span class="badge">Android Kotlin + Jetpack Compose</span>
+    <span class="badge">Room SQLite</span>
+  </div>
+</div>
+
+<h2>1. ایپلیکیشن کا تعارف</h2>
+<p>
+  <strong>Basic CDR Analyzer Pro</strong> ایک مکمل آف لائن اینڈرائیڈ ایپلیکیشن ہے جو ٹیلی کام کال ڈیٹیل ریکارڈز (CDR) کی CSV فائلوں کو محفوظ طریقے سے امپورٹ، نارملائز، موازنہ اور جانچنے کے لیے تیار کی گئی ہے۔ تمام ڈیٹا آپ کے موبائل فون کے مقامی ڈیٹا بیس (<span class="code">Room SQLite</span>) میں محفوظ رہتا ہے اور کسی بیرونی سرور پر نہیں بھیجا جاتا۔
+</p>
+
+<div class="card green">
+  <strong>اہم حفاظتی اصول:</strong> ایپ اصل (raw) CSV ریکارڈز میں کبھی تبدیلی نہیں کرتی اور نہ ہی کسی ممکنہ ڈپلیکیٹ ریکارڈ کو خودکار طور پر حذف کرتی ہے۔ ہر امپورٹ شدہ ریکارڈ کے ساتھ اس کا اصل فائل نام، اصل رو نمبر، امپورٹ تاریخ اور خام ریکارڈ محفوظ رہتا ہے۔
+</div>
+
+<h2>2. مرکزی اسکرین (Dashboard) کا استعمال</h2>
+<p>ایپ کھولنے پر نیچے 5 نیویگیشن ٹیبز نظر آتے ہیں: <strong>Home، Import، Profiles، Compare، Quality</strong>۔ ڈیش بورڈ پر تین مرکزی کارڈز اور فوری بٹن موجود ہیں:</p>
+<table>
+  <tr>
+    <th>کارڈ / بٹن</th>
+    <th>مقصد</th>
+  </tr>
+  <tr>
+    <td><strong>Saved CSV Profiles</strong></td>
+    <td>محفوظ شدہ CSV کالم میپنگ پروفائلز کی کل تعداد دیکھنے اور پروفائل مینجمنٹ اسکرین پر جانے کے لیے۔</td>
+  </tr>
+  <tr>
+    <td><strong>Multi-File Case Comparison</strong></td>
+    <td>موجودہ کیس میں امپورٹ کی گئی کل فائلیں، مشترکہ رابطے (Common Contacts)، اور ڈپلیکیٹس دیکھنے کے لیے۔</td>
+  </tr>
+  <tr>
+    <td><strong>Data Quality Score</strong></td>
+    <td>0 سے 100 تک اوسط ڈیٹا کوالٹی اسکور (گیج کی صورت میں) اور ویلیڈیشن تفصیلات تک رسائی کے لیے۔</td>
+  </tr>
+  <tr>
+    <td><strong>Active Case / + Case</strong></td>
+    <td>مختلف تفتیشی کیسز کے درمیان سوئچ کریں یا نیا کیس تخلیق کریں۔</td>
+  </tr>
+  <tr>
+    <td><strong>PDF Report / Excel (.xlsx)</strong></td>
+    <td>ایک کلک پر موجودہ کیس کی مکمل PDF یا ملٹی شیٹ Excel رپورٹ تیار کریں۔</td>
+  </tr>
+</table>
+
+<h2>3. ذہین آٹو فارمیٹ میموری (CSV Mapping Profiles)</h2>
+<p>یہ فیچر پہلے سے امپورٹ کیے گئے CSV اسٹرکچرز کو خودکار طور پر پہچان لیتا ہے تاکہ بار بار دستی میپنگ نہ کرنی پڑے۔</p>
+<div class="card">
+  <h3>آٹو ریکگنیشن ورک فلو</h3>
+  <ol>
+    <li><strong>Import</strong> ٹیب میں جا کر <strong>Select One or Multiple CSV Files</strong> پر ٹیپ کریں۔</li>
+    <li>ایپ فائل کے ہیڈرز، سیمپل ریکارڈز، delimiter (<span class="code">, ; \t |</span>) اور encoding (<span class="code">UTF-8 / UTF-16 / ISO-8859-1</span>) کا تجزیہ کرے گی۔</li>
+    <li>اگر پہلے سے محفوظ شدہ کسی پروفائل کے ساتھ ساختی مطابقت مل جائے، تو وہ پروفائل خودکار طور پر لاگو ہو جائے گا اور اعتماد کا فیصد (Confidence %) نظر آئے گا۔</li>
+    <li>اگر کوئی پروفائل نہ ملے، تو <strong>Auto Column Detection Engine</strong> تمام کالمز، تاریخ، وقت اور duration format خودکار طور پر تجویز کرے گا۔</li>
+    <li><strong>اہم:</strong> اگر CSV اسٹرکچر مبہم (ambiguous) ہو تو ایپ اپنی طرف سے ٹیلی کام آپریٹر کا نام فرض نہیں کرتی، بلکہ صارف سے تصدیق مانگتی ہے۔</li>
+  </ol>
+</div>
+
+<h3>کسٹم پروفائل بنانا اور ترمیم کرنا</h3>
+<ul>
+  <li><strong>Profiles</strong> ٹیب کھولیں اور <strong>+ New</strong> بٹن پر ٹیپ کریں۔</li>
+  <li>پروفائل کا نام، آپریٹر کا نام (اختیاری)، delimiter، encoding، تاریخ/وقت فارمیٹ اور کالم ہیڈرز درج کریں۔</li>
+  <li>محفوظ شدہ کسی بھی پروفائل کے سامنے <strong>Edit (پنسل)</strong> بٹن سے نام یا سیٹنگز تبدیل کریں یا <strong>Delete</strong> سے حذف کریں۔</li>
+  <li>جب آپ امپورٹ کے دوران کسی پروفائل کی میپنگ تبدیل کر کے منظوری دیتے ہیں، تو <strong>Update saved profile</strong> چیک باکس کے ذریعے پروفائل خودکار طور پر اپڈیٹ ہو جاتا ہے اور اس کی تاریخ <strong>Mapping Change History</strong> میں محفوظ ہو جاتی ہے۔</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>4. متعدد CSV فائلیں امپورٹ کرنا اور کراس فائل موازنہ</h2>
+<p>آپ ایک ہی کیس میں مختلف ٹیلی کام آپریٹرز (مثلاً Jazz، Zong، Telenor، Ufone) کی مختلف فارمیٹ والی CSV فائلیں اکٹھی امپورٹ کر سکتے ہیں۔</p>
+
+<div class="card teal">
+  <h3>مرحلہ وار طریقہ کار</h3>
+  <ol>
+    <li><strong>Home</strong> سے مطلوبہ کیس منتخب کریں (یا نیا کیس بنائیں)۔</li>
+    <li><strong>Import</strong> ٹیب میں جا کر ایک یا ایک سے زیادہ CSV فائلیں منتخب کریں۔</li>
+    <li>ہر فائل کے لیے علیحدہ <strong>Review &amp; Map</strong> کھولیں اور کالم اسائنمنٹ، تاریخ، وقت اور <span class="code">Duration Format</span> (<span class="code">SECONDS / HH_MM_SS / MM_SS / MINUTES</span>) چیک کریں۔</li>
+    <li>اگر چاہیں تو <strong>Save as reusable new CSV profile</strong> پر نشان لگائیں اور <strong>Confirm &amp; Import</strong> پر ٹیپ کریں۔</li>
+    <li>امپورٹ کے بعد <strong>Compare</strong> ٹیب میں جائیں۔</li>
+  </ol>
+</div>
+
+<h3>Compare اسکرین پر دستیاب معلومات</h3>
+<ul>
+  <li><strong>مجموعی KPIs:</strong> کل فائلیں، کل ریکارڈز، منفرد نمبر، مشترکہ رابطے، مشترکہ IMEIs، مشترکہ IMSIs، مشترکہ Cell IDs اور اوورلیپنگ ریکارڈز۔</li>
+  <li><strong>Activity Window:</strong> تمام سورسز میں پہلی اور آخری سرگرمی کی تاریخ اور وقت۔</li>
+  <li><strong>موازنہ چارٹس:</strong> سورس وائز کال والیوم بار چارٹ اور ڈیلی ایکٹیوٹی ٹائم لائن چارٹ۔</li>
+  <li><strong>Common Contacts Table:</strong> وہ نمبر جو 2 یا زیادہ فائلوں میں موجود ہیں، ان کی کل کالز اور دورانیہ کے ساتھ۔</li>
+  <li><strong>Shared Identifiers:</strong> مختلف فائلوں میں مشترک IMEI، IMSI اور Cell IDs۔</li>
+</ul>
+
+<h3>ڈپلیکیٹ مینجمنٹ پالیسی (غیر تباہ کن)</h3>
+<table>
+  <tr>
+    <th>آپشن</th>
+    <th>عمل</th>
+  </tr>
+  <tr>
+    <td><strong>Keep All Records</strong></td>
+    <td>تمام ریکارڈز کو ہر تجزیے میں شامل رکھتا ہے۔</td>
+  </tr>
+  <tr>
+    <td><strong>Mark Probable Duplicates</strong></td>
+    <td>ممکنہ ڈپلیکیٹس کو نمایاں (flag) کرتا ہے مگر اصل ڈیٹا برقرار رکھتا ہے۔</td>
+  </tr>
+  <tr>
+    <td><strong>Exclude Confirmed Duplicates</strong></td>
+    <td>صرف صارف کے تصدیق شدہ ڈپلیکیٹس کو تجزیاتی حساب سے الگ کرتا ہے؛ خام ریکارڈ محفوظ رہتا ہے۔</td>
+  </tr>
+</table>
+
+<h2>5. ڈیٹا کوالٹی اسکور اور ویلیڈیشن انجن</h2>
+<p>ہر امپورٹ کی گئی فائل کو مکمل پن (Completeness)، درستگی (Validity) اور تسلسل (Consistency) کی بنیاد پر <strong>0 تا 100</strong> اسکور دیا جاتا ہے۔ اختیاری (optional) فیلڈز نہ ہونے کی وجہ سے اسکور بلاوجہ کم نہیں کیا جاتا۔</p>
+
+<table>
+  <tr>
+    <th>جانچ کا پہلو</th>
+    <th>وزن (Weight)</th>
+    <th>تفصیل</th>
+  </tr>
+  <tr><td>Mandatory Field Completeness</td><td>30%</td><td>لازمی A-Party اور B-Party نمبرز کی موجودگی۔</td></tr>
+  <tr><td>Date &amp; Time Validity</td><td>20%</td><td>تاریخ اور وقت کے فارمیٹس کی درستگی۔</td></tr>
+  <tr><td>Phone Number Validity</td><td>20%</td><td>فون نمبرز کا معیاری عددی فارمیٹ۔</td></tr>
+  <tr><td>Duration Validity</td><td>10%</td><td>کال دورانیے کا مثبت اور درست ہونا۔</td></tr>
+  <tr><td>Event Type Validity</td><td>10%</td><td>Incoming / Outgoing / SMS / Missed کی شناخت۔</td></tr>
+  <tr><td>Data Consistency</td><td>10%</td><td>کالموں کی تعداد میں تسلسل اور ڈپلیکیٹس کی شرح۔</td></tr>
+</table>
+
+<div class="card warn">
+  <h3>Quality ٹیب کی عملی سہولیات</h3>
+  <ul>
+    <li><strong>اسٹیٹس فلٹر:</strong> ریکارڈز کو <span class="code">ALL</span>، <span class="code">VALID</span>، <span class="code">WARNING</span>، <span class="code">INVALID</span> یا <span class="code">DUPLICATE</span> کے لحاظ سے فلٹر کریں۔</li>
+    <li><strong>Export Log CSV:</strong> مکمل ویلیڈیشن ایرر اور وارننگ لاگ CSV فائل میں ایکسپورٹ کریں۔</li>
+    <li><strong>Correct &amp; Reprocess:</strong> اگر تاریخ، وقت یا duration فارمیٹ غلط تھا، تو اسے درست کر کے فائل دوبارہ پروسیس کریں (خام ریکارڈ محفوظ رہتا ہے)۔</li>
+  </ul>
+</div>
+
+<h2>6. PDF اور Excel (.xlsx) رپورٹس تیار کرنا</h2>
+<p>آپ <strong>Home</strong> سے مجموعی کیس رپورٹ اور <strong>Compare</strong> اسکرین سے <strong>Combined</strong> یا ہر فائل کی علیحدہ <strong>Individual</strong> رپورٹ تیار کر سکتے ہیں۔ ہر رپورٹ میں شامل ہوتا ہے:</p>
+<ul>
+  <li>استعمال شدہ CSV Format Profile، Delimiter اور Encoding</li>
+  <li>تجزیہ شدہ فائلوں کی تعداد اور سورس وائز موازنہ</li>
+  <li>مشترکہ رابطے (Common Contacts) اور مشترکہ شناخت کنندگان</li>
+  <li>ڈپلیکیٹ ڈیٹیکشن کا خلاصہ</li>
+  <li>ڈیٹا کوالٹی اسکور، Completeness %، Validity % اور ویلیڈیشن شماریات</li>
+  <li>امپورٹ اور نارملائزیشن وارننگز</li>
+</ul>
+
+<div class="footer">
+  Basic CDR Analyzer Pro — آف لائن اینڈرائیڈ فرانزک CDR تجزیہ کار | مکمل اردو یوزر گائیڈ
+</div>
+
+</body>
+</html>

@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.BasicCDRAnalyzerPro" parent="android:Theme.Material.NoActionBar" />
+</resources>

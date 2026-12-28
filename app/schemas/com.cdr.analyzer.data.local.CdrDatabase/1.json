@@ -1,0 +1,1396 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "c7eedb31f8a6f4a3bb22a9173d4c5010",
+    "entities": [
+      {
+        "tableName": "cdr_cases",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`caseId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `caseName` TEXT NOT NULL, `description` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "caseId",
+            "columnName": "caseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caseName",
+            "columnName": "caseName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "caseId"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "CSVFormatProfiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`profileId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileName` TEXT NOT NULL, `operatorName` TEXT, `columnHeaderSignature` TEXT NOT NULL, `columnMappingConfig` TEXT NOT NULL, `delimiter` TEXT NOT NULL, `encoding` TEXT NOT NULL, `dateFormat` TEXT, `timeFormat` TEXT, `durationFormat` TEXT NOT NULL, `createdDate` INTEGER NOT NULL, `lastUsedDate` INTEGER NOT NULL, `usageCount` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "profileId",
+            "columnName": "profileId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileName",
+            "columnName": "profileName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operatorName",
+            "columnName": "operatorName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "columnHeaderSignature",
+            "columnName": "columnHeaderSignature",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "columnMappingConfig",
+            "columnName": "columnMappingConfig",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "delimiter",
+            "columnName": "delimiter",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "encoding",
+            "columnName": "encoding",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateFormat",
+            "columnName": "dateFormat",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "timeFormat",
+            "columnName": "timeFormat",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "durationFormat",
+            "columnName": "durationFormat",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdDate",
+            "columnName": "createdDate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastUsedDate",
+            "columnName": "lastUsedDate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "usageCount",
+            "columnName": "usageCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "profileId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_CSVFormatProfiles_columnHeaderSignature",
+            "unique": false,
+            "columnNames": [
+              "columnHeaderSignature"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CSVFormatProfiles_columnHeaderSignature` ON `${TABLE_NAME}` (`columnHeaderSignature`)"
+          },
+          {
+            "name": "index_CSVFormatProfiles_operatorName",
+            "unique": false,
+            "columnNames": [
+              "operatorName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CSVFormatProfiles_operatorName` ON `${TABLE_NAME}` (`operatorName`)"
+          },
+          {
+            "name": "index_CSVFormatProfiles_lastUsedDate",
+            "unique": false,
+            "columnNames": [
+              "lastUsedDate"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CSVFormatProfiles_lastUsedDate` ON `${TABLE_NAME}` (`lastUsedDate`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "imported_files",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fileId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `caseId` INTEGER NOT NULL, `fileName` TEXT NOT NULL, `sourceUri` TEXT NOT NULL, `operatorName` TEXT, `profileId` INTEGER, `profileNameSnapshot` TEXT, `delimiter` TEXT NOT NULL, `encoding` TEXT NOT NULL, `headerRowJson` TEXT NOT NULL, `mappingConfigJson` TEXT NOT NULL, `dateFormat` TEXT, `timeFormat` TEXT, `durationFormat` TEXT NOT NULL, `totalRows` INTEGER NOT NULL, `validRows` INTEGER NOT NULL, `warningRows` INTEGER NOT NULL, `invalidRows` INTEGER NOT NULL, `duplicateRows` INTEGER NOT NULL, `qualityScore` REAL NOT NULL, `importWarningsJson` TEXT NOT NULL, `importedAt` INTEGER NOT NULL, FOREIGN KEY(`caseId`) REFERENCES `cdr_cases`(`caseId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`profileId`) REFERENCES `CSVFormatProfiles`(`profileId`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "fileId",
+            "columnName": "fileId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caseId",
+            "columnName": "caseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileName",
+            "columnName": "fileName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceUri",
+            "columnName": "sourceUri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operatorName",
+            "columnName": "operatorName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profileId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "profileNameSnapshot",
+            "columnName": "profileNameSnapshot",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "delimiter",
+            "columnName": "delimiter",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "encoding",
+            "columnName": "encoding",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "headerRowJson",
+            "columnName": "headerRowJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mappingConfigJson",
+            "columnName": "mappingConfigJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateFormat",
+            "columnName": "dateFormat",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "timeFormat",
+            "columnName": "timeFormat",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "durationFormat",
+            "columnName": "durationFormat",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalRows",
+            "columnName": "totalRows",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "validRows",
+            "columnName": "validRows",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "warningRows",
+            "columnName": "warningRows",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "invalidRows",
+            "columnName": "invalidRows",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicateRows",
+            "columnName": "duplicateRows",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "qualityScore",
+            "columnName": "qualityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importWarningsJson",
+            "columnName": "importWarningsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importedAt",
+            "columnName": "importedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "fileId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_imported_files_caseId",
+            "unique": false,
+            "columnNames": [
+              "caseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_imported_files_caseId` ON `${TABLE_NAME}` (`caseId`)"
+          },
+          {
+            "name": "index_imported_files_profileId",
+            "unique": false,
+            "columnNames": [
+              "profileId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_imported_files_profileId` ON `${TABLE_NAME}` (`profileId`)"
+          },
+          {
+            "name": "index_imported_files_fileName",
+            "unique": false,
+            "columnNames": [
+              "fileName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_imported_files_fileName` ON `${TABLE_NAME}` (`fileName`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cdr_cases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "caseId"
+            ],
+            "referencedColumns": [
+              "caseId"
+            ]
+          },
+          {
+            "table": "CSVFormatProfiles",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profileId"
+            ],
+            "referencedColumns": [
+              "profileId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cdr_records",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`recordId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `caseId` INTEGER NOT NULL, `sourceFileId` INTEGER NOT NULL, `originalFilename` TEXT NOT NULL, `originalRowNumber` INTEGER NOT NULL, `importDate` INTEGER NOT NULL, `originalRawRecord` TEXT NOT NULL, `callingNumber` TEXT, `calledNumber` TEXT, `callDateRaw` TEXT, `callTimeRaw` TEXT, `callTimestamp` INTEGER, `durationSeconds` INTEGER, `eventType` TEXT, `imei` TEXT, `imsi` TEXT, `cellId` TEXT, `lac` TEXT, `location` TEXT, `latitude` REAL, `longitude` REAL, `operatorName` TEXT, `validationStatus` TEXT NOT NULL, `duplicateGroupId` TEXT, `isConfirmedDuplicate` INTEGER NOT NULL, `isExcludedFromAnalysis` INTEGER NOT NULL, FOREIGN KEY(`caseId`) REFERENCES `cdr_cases`(`caseId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sourceFileId`) REFERENCES `imported_files`(`fileId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "recordId",
+            "columnName": "recordId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caseId",
+            "columnName": "caseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceFileId",
+            "columnName": "sourceFileId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalFilename",
+            "columnName": "originalFilename",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalRowNumber",
+            "columnName": "originalRowNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importDate",
+            "columnName": "importDate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalRawRecord",
+            "columnName": "originalRawRecord",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "callingNumber",
+            "columnName": "callingNumber",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "calledNumber",
+            "columnName": "calledNumber",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "callDateRaw",
+            "columnName": "callDateRaw",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "callTimeRaw",
+            "columnName": "callTimeRaw",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "callTimestamp",
+            "columnName": "callTimestamp",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "durationSeconds",
+            "columnName": "durationSeconds",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "eventType",
+            "columnName": "eventType",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "imei",
+            "columnName": "imei",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "imsi",
+            "columnName": "imsi",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "cellId",
+            "columnName": "cellId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "lac",
+            "columnName": "lac",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "location",
+            "columnName": "location",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "operatorName",
+            "columnName": "operatorName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "validationStatus",
+            "columnName": "validationStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicateGroupId",
+            "columnName": "duplicateGroupId",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "isConfirmedDuplicate",
+            "columnName": "isConfirmedDuplicate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isExcludedFromAnalysis",
+            "columnName": "isExcludedFromAnalysis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "recordId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cdr_records_caseId",
+            "unique": false,
+            "columnNames": [
+              "caseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_caseId` ON `${TABLE_NAME}` (`caseId`)"
+          },
+          {
+            "name": "index_cdr_records_sourceFileId",
+            "unique": false,
+            "columnNames": [
+              "sourceFileId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_sourceFileId` ON `${TABLE_NAME}` (`sourceFileId`)"
+          },
+          {
+            "name": "index_cdr_records_callingNumber",
+            "unique": false,
+            "columnNames": [
+              "callingNumber"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_callingNumber` ON `${TABLE_NAME}` (`callingNumber`)"
+          },
+          {
+            "name": "index_cdr_records_calledNumber",
+            "unique": false,
+            "columnNames": [
+              "calledNumber"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_calledNumber` ON `${TABLE_NAME}` (`calledNumber`)"
+          },
+          {
+            "name": "index_cdr_records_callTimestamp",
+            "unique": false,
+            "columnNames": [
+              "callTimestamp"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_callTimestamp` ON `${TABLE_NAME}` (`callTimestamp`)"
+          },
+          {
+            "name": "index_cdr_records_imei",
+            "unique": false,
+            "columnNames": [
+              "imei"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_imei` ON `${TABLE_NAME}` (`imei`)"
+          },
+          {
+            "name": "index_cdr_records_imsi",
+            "unique": false,
+            "columnNames": [
+              "imsi"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_imsi` ON `${TABLE_NAME}` (`imsi`)"
+          },
+          {
+            "name": "index_cdr_records_cellId",
+            "unique": false,
+            "columnNames": [
+              "cellId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_cellId` ON `${TABLE_NAME}` (`cellId`)"
+          },
+          {
+            "name": "index_cdr_records_validationStatus",
+            "unique": false,
+            "columnNames": [
+              "validationStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_validationStatus` ON `${TABLE_NAME}` (`validationStatus`)"
+          },
+          {
+            "name": "index_cdr_records_duplicateGroupId",
+            "unique": false,
+            "columnNames": [
+              "duplicateGroupId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cdr_records_duplicateGroupId` ON `${TABLE_NAME}` (`duplicateGroupId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cdr_cases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "caseId"
+            ],
+            "referencedColumns": [
+              "caseId"
+            ]
+          },
+          {
+            "table": "imported_files",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sourceFileId"
+            ],
+            "referencedColumns": [
+              "fileId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "CSVColumnMappingHistory",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`historyId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profileId` INTEGER, `fileId` INTEGER, `fileName` TEXT NOT NULL, `previousMappingJson` TEXT, `appliedMappingJson` TEXT NOT NULL, `confidenceScore` REAL NOT NULL, `userApproved` INTEGER NOT NULL, `changeReason` TEXT NOT NULL, `changedAt` INTEGER NOT NULL, FOREIGN KEY(`profileId`) REFERENCES `CSVFormatProfiles`(`profileId`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`fileId`) REFERENCES `imported_files`(`fileId`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "historyId",
+            "columnName": "historyId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profileId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "fileId",
+            "columnName": "fileId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "fileName",
+            "columnName": "fileName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "previousMappingJson",
+            "columnName": "previousMappingJson",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "appliedMappingJson",
+            "columnName": "appliedMappingJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confidenceScore",
+            "columnName": "confidenceScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userApproved",
+            "columnName": "userApproved",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "changeReason",
+            "columnName": "changeReason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "changedAt",
+            "columnName": "changedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "historyId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_CSVColumnMappingHistory_profileId",
+            "unique": false,
+            "columnNames": [
+              "profileId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CSVColumnMappingHistory_profileId` ON `${TABLE_NAME}` (`profileId`)"
+          },
+          {
+            "name": "index_CSVColumnMappingHistory_fileId",
+            "unique": false,
+            "columnNames": [
+              "fileId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CSVColumnMappingHistory_fileId` ON `${TABLE_NAME}` (`fileId`)"
+          },
+          {
+            "name": "index_CSVColumnMappingHistory_changedAt",
+            "unique": false,
+            "columnNames": [
+              "changedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CSVColumnMappingHistory_changedAt` ON `${TABLE_NAME}` (`changedAt`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "CSVFormatProfiles",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profileId"
+            ],
+            "referencedColumns": [
+              "profileId"
+            ]
+          },
+          {
+            "table": "imported_files",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "fileId"
+            ],
+            "referencedColumns": [
+              "fileId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "FileComparisonResults",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`comparisonId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `caseId` INTEGER NOT NULL, `totalFiles` INTEGER NOT NULL, `totalRecords` INTEGER NOT NULL, `uniquePhoneNumbers` INTEGER NOT NULL, `commonContactsCount` INTEGER NOT NULL, `sharedImeiCount` INTEGER NOT NULL, `sharedImsiCount` INTEGER NOT NULL, `commonCellIdCount` INTEGER NOT NULL, `overlappingRecordsCount` INTEGER NOT NULL, `firstActivity` INTEGER, `lastActivity` INTEGER, `summaryJson` TEXT NOT NULL, `computedAt` INTEGER NOT NULL, FOREIGN KEY(`caseId`) REFERENCES `cdr_cases`(`caseId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "comparisonId",
+            "columnName": "comparisonId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caseId",
+            "columnName": "caseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalFiles",
+            "columnName": "totalFiles",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalRecords",
+            "columnName": "totalRecords",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uniquePhoneNumbers",
+            "columnName": "uniquePhoneNumbers",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commonContactsCount",
+            "columnName": "commonContactsCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sharedImeiCount",
+            "columnName": "sharedImeiCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sharedImsiCount",
+            "columnName": "sharedImsiCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commonCellIdCount",
+            "columnName": "commonCellIdCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "overlappingRecordsCount",
+            "columnName": "overlappingRecordsCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstActivity",
+            "columnName": "firstActivity",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "lastActivity",
+            "columnName": "lastActivity",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "summaryJson",
+            "columnName": "summaryJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "computedAt",
+            "columnName": "computedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "comparisonId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_FileComparisonResults_caseId",
+            "unique": false,
+            "columnNames": [
+              "caseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_FileComparisonResults_caseId` ON `${TABLE_NAME}` (`caseId`)"
+          },
+          {
+            "name": "index_FileComparisonResults_computedAt",
+            "unique": false,
+            "columnNames": [
+              "computedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_FileComparisonResults_computedAt` ON `${TABLE_NAME}` (`computedAt`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cdr_cases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "caseId"
+            ],
+            "referencedColumns": [
+              "caseId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "DuplicateDetectionResults",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`duplicateId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `caseId` INTEGER NOT NULL, `recordId` INTEGER NOT NULL, `primaryRecordId` INTEGER NOT NULL, `duplicateGroupId` TEXT NOT NULL, `matchReason` TEXT NOT NULL, `similarityScore` REAL NOT NULL, `isCrossFile` INTEGER NOT NULL, `isConfirmed` INTEGER NOT NULL, `handlingAction` TEXT NOT NULL, `detectedAt` INTEGER NOT NULL, FOREIGN KEY(`caseId`) REFERENCES `cdr_cases`(`caseId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`recordId`) REFERENCES `cdr_records`(`recordId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "duplicateId",
+            "columnName": "duplicateId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caseId",
+            "columnName": "caseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordId",
+            "columnName": "recordId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryRecordId",
+            "columnName": "primaryRecordId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicateGroupId",
+            "columnName": "duplicateGroupId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "matchReason",
+            "columnName": "matchReason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "similarityScore",
+            "columnName": "similarityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isCrossFile",
+            "columnName": "isCrossFile",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isConfirmed",
+            "columnName": "isConfirmed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "handlingAction",
+            "columnName": "handlingAction",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detectedAt",
+            "columnName": "detectedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "duplicateId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_DuplicateDetectionResults_caseId",
+            "unique": false,
+            "columnNames": [
+              "caseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_DuplicateDetectionResults_caseId` ON `${TABLE_NAME}` (`caseId`)"
+          },
+          {
+            "name": "index_DuplicateDetectionResults_recordId",
+            "unique": false,
+            "columnNames": [
+              "recordId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_DuplicateDetectionResults_recordId` ON `${TABLE_NAME}` (`recordId`)"
+          },
+          {
+            "name": "index_DuplicateDetectionResults_duplicateGroupId",
+            "unique": false,
+            "columnNames": [
+              "duplicateGroupId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_DuplicateDetectionResults_duplicateGroupId` ON `${TABLE_NAME}` (`duplicateGroupId`)"
+          },
+          {
+            "name": "index_DuplicateDetectionResults_isConfirmed",
+            "unique": false,
+            "columnNames": [
+              "isConfirmed"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_DuplicateDetectionResults_isConfirmed` ON `${TABLE_NAME}` (`isConfirmed`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cdr_cases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "caseId"
+            ],
+            "referencedColumns": [
+              "caseId"
+            ]
+          },
+          {
+            "table": "cdr_records",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "recordId"
+            ],
+            "referencedColumns": [
+              "recordId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "DataQualityReports",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`reportId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fileId` INTEGER NOT NULL, `caseId` INTEGER NOT NULL, `overallScore` REAL NOT NULL, `completenessScore` REAL NOT NULL, `validityScore` REAL NOT NULL, `mandatoryCompletenessScore` REAL NOT NULL, `dateTimeValidityScore` REAL NOT NULL, `phoneValidityScore` REAL NOT NULL, `durationValidityScore` REAL NOT NULL, `eventTypeValidityScore` REAL NOT NULL, `consistencyScore` REAL NOT NULL, `totalRecords` INTEGER NOT NULL, `validRecords` INTEGER NOT NULL, `warningRecords` INTEGER NOT NULL, `invalidRecords` INTEGER NOT NULL, `incompleteRecords` INTEGER NOT NULL, `duplicateRecords` INTEGER NOT NULL, `unrecognizedColumnsJson` TEXT NOT NULL, `missingMandatoryFieldsJson` TEXT NOT NULL, `normalizationWarningsJson` TEXT NOT NULL, `fieldStatsJson` TEXT NOT NULL, `recommendationsJson` TEXT NOT NULL, `generatedAt` INTEGER NOT NULL, FOREIGN KEY(`fileId`) REFERENCES `imported_files`(`fileId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`caseId`) REFERENCES `cdr_cases`(`caseId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "reportId",
+            "columnName": "reportId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileId",
+            "columnName": "fileId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caseId",
+            "columnName": "caseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "overallScore",
+            "columnName": "overallScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completenessScore",
+            "columnName": "completenessScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "validityScore",
+            "columnName": "validityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mandatoryCompletenessScore",
+            "columnName": "mandatoryCompletenessScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateTimeValidityScore",
+            "columnName": "dateTimeValidityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "phoneValidityScore",
+            "columnName": "phoneValidityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationValidityScore",
+            "columnName": "durationValidityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "eventTypeValidityScore",
+            "columnName": "eventTypeValidityScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "consistencyScore",
+            "columnName": "consistencyScore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalRecords",
+            "columnName": "totalRecords",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "validRecords",
+            "columnName": "validRecords",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "warningRecords",
+            "columnName": "warningRecords",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "invalidRecords",
+            "columnName": "invalidRecords",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incompleteRecords",
+            "columnName": "incompleteRecords",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicateRecords",
+            "columnName": "duplicateRecords",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unrecognizedColumnsJson",
+            "columnName": "unrecognizedColumnsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "missingMandatoryFieldsJson",
+            "columnName": "missingMandatoryFieldsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "normalizationWarningsJson",
+            "columnName": "normalizationWarningsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fieldStatsJson",
+            "columnName": "fieldStatsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recommendationsJson",
+            "columnName": "recommendationsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "generatedAt",
+            "columnName": "generatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "reportId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_DataQualityReports_fileId",
+            "unique": true,
+            "columnNames": [
+              "fileId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_DataQualityReports_fileId` ON `${TABLE_NAME}` (`fileId`)"
+          },
+          {
+            "name": "index_DataQualityReports_caseId",
+            "unique": false,
+            "columnNames": [
+              "caseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_DataQualityReports_caseId` ON `${TABLE_NAME}` (`caseId`)"
+          },
+          {
+            "name": "index_DataQualityReports_overallScore",
+            "unique": false,
+            "columnNames": [
+              "overallScore"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_DataQualityReports_overallScore` ON `${TABLE_NAME}` (`overallScore`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "imported_files",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "fileId"
+            ],
+            "referencedColumns": [
+              "fileId"
+            ]
+          },
+          {
+            "table": "cdr_cases",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "caseId"
+            ],
+            "referencedColumns": [
+              "caseId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "RecordValidationLogs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`logId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fileId` INTEGER NOT NULL, `recordId` INTEGER NOT NULL, `originalRowNumber` INTEGER NOT NULL, `fieldName` TEXT NOT NULL, `rawValue` TEXT, `severity` TEXT NOT NULL, `ruleCode` TEXT NOT NULL, `message` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, FOREIGN KEY(`fileId`) REFERENCES `imported_files`(`fileId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`recordId`) REFERENCES `cdr_records`(`recordId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "logId",
+            "columnName": "logId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileId",
+            "columnName": "fileId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordId",
+            "columnName": "recordId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalRowNumber",
+            "columnName": "originalRowNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fieldName",
+            "columnName": "fieldName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawValue",
+            "columnName": "rawValue",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "severity",
+            "columnName": "severity",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleCode",
+            "columnName": "ruleCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "message",
+            "columnName": "message",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loggedAt",
+            "columnName": "loggedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "logId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_RecordValidationLogs_fileId",
+            "unique": false,
+            "columnNames": [
+              "fileId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_RecordValidationLogs_fileId` ON `${TABLE_NAME}` (`fileId`)"
+          },
+          {
+            "name": "index_RecordValidationLogs_recordId",
+            "unique": false,
+            "columnNames": [
+              "recordId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_RecordValidationLogs_recordId` ON `${TABLE_NAME}` (`recordId`)"
+          },
+          {
+            "name": "index_RecordValidationLogs_severity",
+            "unique": false,
+            "columnNames": [
+              "severity"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_RecordValidationLogs_severity` ON `${TABLE_NAME}` (`severity`)"
+          },
+          {
+            "name": "index_RecordValidationLogs_fieldName",
+            "unique": false,
+            "columnNames": [
+              "fieldName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_RecordValidationLogs_fieldName` ON `${TABLE_NAME}` (`fieldName`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "imported_files",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "fileId"
+            ],
+            "referencedColumns": [
+              "fileId"
+            ]
+          },
+          {
+            "table": "cdr_records",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "recordId"
+            ],
+            "referencedColumns": [
+              "recordId"
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c7eedb31f8a6f4a3bb22a9173d4c5010')"
+    ]
+  }
+}
