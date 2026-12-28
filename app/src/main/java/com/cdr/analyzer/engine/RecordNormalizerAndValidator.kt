@@ -68,7 +68,9 @@ object RecordNormalizerAndValidator {
         val hasEventMapped = CdrField.EVENT_TYPE.name in fieldMap
         val hasImeiMapped = CdrField.IMEI.name in fieldMap
         val hasImsiMapped = CdrField.IMSI.name in fieldMap
-        val hasCellMapped = CdrField.CELL_ID.name in fieldMap
+        val hasCellMapped = CdrField.CELL_ID.name in fieldMap ||
+            CdrField.CGI.name in fieldMap ||
+            CdrField.ECGI.name in fieldMap
 
         val missingMandatoryFields = mutableListOf<String>()
         if (!hasCallingMapped) missingMandatoryFields.add(CdrField.CALLING_NUMBER.displayName)
@@ -397,8 +399,8 @@ object RecordNormalizerAndValidator {
                 }
             }
 
-            // 8. Optional Cell ID
-            val rawCell = rawAt(CdrField.CELL_ID)
+            // 8. Optional Cell ID (falls back to CGI / ECGI when no dedicated Cell ID column exists)
+            val rawCell = rawAt(CdrField.CELL_ID) ?: rawAt(CdrField.CGI) ?: rawAt(CdrField.ECGI)
             if (hasCellMapped) {
                 optionalTotalSlots++
                 when {

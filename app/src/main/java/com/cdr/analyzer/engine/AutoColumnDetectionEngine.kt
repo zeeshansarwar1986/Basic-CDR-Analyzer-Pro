@@ -63,10 +63,31 @@ object AutoColumnDetectionEngine {
             "imsi", "imsi_no", "imsi_number", "sim_id", "a_imsi"
         ),
         CdrField.CELL_ID to listOf(
-            "cell_id", "cellid", "cgi", "cell", "tower_id", "cell_code", "lac_cell"
+            "cell_id", "cellid", "cid", "cell", "tower_id", "cell_code", "lac_cell", "eci", "nci"
         ),
         CdrField.LAC to listOf(
             "lac_id", "lac", "location_area", "location_area_code"
+        ),
+        CdrField.MCC to listOf(
+            "mcc", "mobile_country_code", "country_code_mcc"
+        ),
+        CdrField.MNC to listOf(
+            "mnc", "mobile_network_code", "network_code_mnc"
+        ),
+        CdrField.TAC to listOf(
+            "tac", "tac_id", "tracking_area", "tracking_area_code"
+        ),
+        CdrField.CGI to listOf(
+            "cgi", "cell_global_id", "cell_global_identity"
+        ),
+        CdrField.ECGI to listOf(
+            "ecgi", "eutran_cgi", "e_utran_cgi", "eutran_cell_global_id"
+        ),
+        CdrField.ENODEB_ID to listOf(
+            "enodeb_id", "enodeb", "enb_id", "enb", "e_nodeb_id"
+        ),
+        CdrField.GNODEB_ID to listOf(
+            "gnodeb_id", "gnodeb", "gnb_id", "gnb", "g_nodeb_id"
         ),
         CdrField.LOCATION to listOf(
             "location", "site_id", "site", "site_name", "address", "cell_address", "tower_location",

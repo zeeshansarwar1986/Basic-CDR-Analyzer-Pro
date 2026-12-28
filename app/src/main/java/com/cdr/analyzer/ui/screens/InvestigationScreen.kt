@@ -65,7 +65,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private enum class InvModule(val title: String) {
+enum class InvModule(val title: String) {
     CALL("Call"),
     CONTACTS("Contacts"),
     TIMELINE("Timeline"),
@@ -77,13 +77,14 @@ private enum class InvModule(val title: String) {
 @Composable
 fun InvestigationScreen(
     summary: InvestigationSummary?,
+    activeModule: InvModule,
+    onModuleChange: (InvModule) -> Unit,
     analystFindings: String,
     onAnalystFindingsChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onExportPdf: () -> Unit,
     onExportExcel: () -> Unit
 ) {
-    var activeModule by remember { mutableStateOf(InvModule.CALL) }
     var topLimit by remember { mutableIntStateOf(10) }
     var timelinePeriod by remember { mutableStateOf("DAILY") }
     val dateFmt = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US) }
@@ -129,7 +130,7 @@ fun InvestigationScreen(
                 items(InvModule.entries) { m ->
                     FilterChip(
                         selected = activeModule == m,
-                        onClick = { activeModule = m },
+                        onClick = { onModuleChange(m) },
                         label = { Text(m.title, fontWeight = FontWeight.SemiBold) }
                     )
                 }

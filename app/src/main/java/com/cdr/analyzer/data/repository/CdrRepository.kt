@@ -19,12 +19,24 @@ import com.cdr.analyzer.data.model.CsvInspectionResult
 import com.cdr.analyzer.data.model.DuplicateHandlingMode
 import com.cdr.analyzer.data.model.DurationFormat
 import com.cdr.analyzer.data.model.InvestigationSummary
+import com.cdr.analyzer.data.model.TowerFilterState
+import com.cdr.analyzer.data.model.TowerImportSummary
+import com.cdr.analyzer.data.model.TowerIntelligenceDashboard
+import com.cdr.analyzer.data.local.entity.MapFilterHistoryEntity
+import com.cdr.analyzer.data.local.entity.PhoneTowerEventEntity
+import com.cdr.analyzer.data.local.entity.TowerActivityEntity
+import com.cdr.analyzer.data.local.entity.TowerCoordinateEntity
+import com.cdr.analyzer.data.local.entity.TowerDataSourceEntity
+import com.cdr.analyzer.data.local.entity.TowerImportHistoryEntity
+import com.cdr.analyzer.data.local.entity.TowerReferenceEntity
+import com.cdr.analyzer.data.local.entity.TowerVerificationLogEntity
 import com.cdr.analyzer.engine.CsvFormatMemoryEngine
 import com.cdr.analyzer.engine.CsvParserUtils
 import com.cdr.analyzer.engine.CrossFileComparisonEngine
 import com.cdr.analyzer.engine.DuplicateDetectionEngine
 import com.cdr.analyzer.engine.InvestigationIntelligenceEngine
 import com.cdr.analyzer.engine.RecordNormalizerAndValidator
+import com.cdr.analyzer.engine.TowerIntelligenceEngine
 import com.cdr.analyzer.engine.XlsxParserUtils
 import com.cdr.analyzer.report.CaseReportPayload
 import com.google.gson.Gson
@@ -637,6 +649,241 @@ class CdrRepository(private val db: CdrDatabase) {
         entity?.let {
             runCatching { gson.fromJson(it.summaryJson, CrossFileComparisonSummary::class.java) }.getOrNull()
         }
+
+    suspend fun computeTowerDashboard(
+        caseId: Long,
+        filter: TowerFilterState = TowerFilterState()
+    ): TowerIntelligenceDashboard = withContext(Dispatchers.IO) {
+        val records = db.recordDao().getRecordsForCase(caseId)
+        val refs = db.towerReferenceDao().getAllTowers()
+        val coords = db.towerCoordinateDao().getAllCoordinates()
+        val dashboard = TowerIntelligenceEngine.buildDashboard(records, refs, coords, filter)
+
+        // Persist aggregated TowerActivity & PhoneTowerEvents snapshot
+        db.towerActivityDao().deleteForCase(caseId)
+        val activities = (dashboard.mappedTowers + dashboard.unmatchedTowers).map { t ->
+            TowerActivityEntity(
+                caseId = caseId,
+                towerId = t.towerId,
+                cellId = t.cellId,
+                totalRecords = t.totalRecords,
+                incomingCalls = t.incomingCalls,
+                outgoingCalls = t.outgoingCalls,
+                smsEvents = t.smsEvents,
+                totalDurationSeconds = t.totalDurationSeconds,
+                uniqueContacts = t.uniqueContactCount,
+                firstActivity = t.firstActivity,
+                lastActivity = t.lastActivity
+            )
+        }
+        if (activities.isNotEmpty()) db.towerActivityDao().insertAll(activities)
+
+        db.phoneTowerEventDao().deleteForCase(caseId)
+        val events = dashboard.timelineEvents.take(2000).map { ev ->
+            PhoneTowerEventEntity(
+                caseId = caseId,
+                recordId = ev.recordId,
+                phoneNumber = ev.phoneNumber,
+                cellId = ev.cellId,
+                direction = ev.direction,
+                durationSeconds = ev.durationSeconds,
+                eventTimestamp = ev.timestamp,
+                sourceFileName = ev.sourceFileName,
+                originalRowNumber = ev.originalRowNumber
+            )
+        }
+        if (events.isNotEmpty()) db.phoneTowerEventDao().insertAll(events)
+
+        val filterDesc = listOfNotNull(
+            filter.phoneNumber.takeIf { it.isNotBlank() }?.let { "phone=$it" },
+            filter.operator.takeIf { it.isNotBlank() }?.let { "op=$it" },
+            filter.lac.takeIf { it.isNotBlank() }?.let { "lac=$it" },
+            filter.tac.takeIf { it.isNotBlank() }?.let { "tac=$it" },
+            filter.cellId.takeIf { it.isNotBlank() }?.let { "cell=$it" }
+        ).joinToString(", ")
+        if (filterDesc.isNotEmpty()) {
+            db.mapFilterHistoryDao().insert(
+                MapFilterHistoryEntity(caseId = caseId, filterSummary = filterDesc, filterJson = gson.toJson(filter))
+            )
+        }
+
+        dashboard
+    }
+
+    suspend fun importTowerReferenceFile(
+        contentResolver: ContentResolver,
+        uri: Uri,
+        sourceName: String,
+        markVerified: Boolean
+    ): TowerImportSummary = withContext(Dispatchers.IO) {
+        val fileName = resolveDisplayName(contentResolver, uri)
+        val probe = contentResolver.openInputStream(uri)?.use { s ->
+            val buf = ByteArray(8)
+            val r = s.read(buf)
+            if (r > 0) buf.copyOf(r) else ByteArray(0)
+        } ?: ByteArray(0)
+
+        val isXlsx = XlsxParserUtils.isXlsxBytes(probe) || XlsxParserUtils.isXlsxFileName(fileName)
+        val allRows: List<List<String>> = if (isXlsx) {
+            contentResolver.openInputStream(uri)?.use { s ->
+                XlsxParserUtils.readFirstSheetRows(s).map { it.second }
+            } ?: emptyList()
+        } else {
+            contentResolver.openInputStream(uri)?.use { s ->
+                val lines = BufferedReader(InputStreamReader(s, Charsets.UTF_8)).useLines { it.toList() }
+                    .map { CsvParserUtils.stripBom(it) }.filter { it.isNotBlank() }
+                val delim = CsvParserUtils.detectDelimiter(lines)
+                lines.map { CsvParserUtils.parseLine(it, delim) }
+            } ?: emptyList()
+        }
+
+        if (allRows.size < 2) {
+            return@withContext TowerImportSummary(fileName, 0, 0, 0, 0, 0, 0)
+        }
+
+        val headers = allRows.first()
+        val dataRows = allRows.drop(1)
+        val (parsed, invalidCount) = TowerIntelligenceEngine.parseReferenceRows(headers, dataRows, sourceName, markVerified)
+
+        db.towerDataSourceDao().insert(
+            TowerDataSourceEntity(sourceName = sourceName, isVerifiedSource = markVerified)
+        )
+
+        var inserted = 0
+        var updated = 0
+        var skippedVerified = 0
+        var duplicates = 0
+        val seenKeys = HashSet<String>()
+
+        for (row in parsed) {
+            val dupKey = "${row.mcc}|${row.mnc}|${row.lac}|${row.tac}|${row.cellId}"
+            if (!seenKeys.add(dupKey)) {
+                duplicates++
+                continue
+            }
+            val existingList = db.towerReferenceDao().findByCellId(row.cellId)
+            val existing = existingList.firstOrNull {
+                it.mcc == row.mcc && it.mnc == row.mnc && it.lac == row.lac && it.tac == row.tac
+            }
+            if (existing == null) {
+                val status = if (row.isVerified) "VERIFIED" else if (row.latitude != null) "UNVERIFIED" else "UNAVAILABLE"
+                val newId = db.towerReferenceDao().insertTower(
+                    TowerReferenceEntity(
+                        mcc = row.mcc, mnc = row.mnc, lac = row.lac, tac = row.tac,
+                        cellId = row.cellId, cgi = row.cgi, ecgi = row.ecgi,
+                        eNodeBId = row.eNodeBId, gNodeBId = row.gNodeBId,
+                        operatorName = row.operatorName, networkTechnology = row.networkTechnology,
+                        locationName = row.locationName, coordinateSource = sourceName,
+                        verificationStatus = status
+                    )
+                )
+                if (row.latitude != null && row.longitude != null) {
+                    db.towerCoordinateDao().insertOrUpdate(
+                        TowerCoordinateEntity(
+                            towerId = newId, latitude = row.latitude, longitude = row.longitude,
+                            coordinateSource = sourceName,
+                            verificationStatus = if (row.isVerified) "VERIFIED" else "UNVERIFIED"
+                        )
+                    )
+                }
+                inserted++
+            } else {
+                val existingCoord = db.towerCoordinateDao().getForTower(existing.towerId)
+                val existingStatus = existingCoord?.verificationStatus ?: existing.verificationStatus
+                if (!TowerIntelligenceEngine.mayOverwrite(existingStatus, row.isVerified)) {
+                    skippedVerified++
+                    db.towerVerificationLogDao().insert(
+                        TowerVerificationLogEntity(
+                            towerId = existing.towerId,
+                            previousStatus = existingStatus,
+                            newStatus = existingStatus,
+                            reason = "Skipped unverified overwrite from $fileName"
+                        )
+                    )
+                } else {
+                    if (row.latitude != null && row.longitude != null) {
+                        val newStatus = if (row.isVerified) "VERIFIED" else "UNVERIFIED"
+                        db.towerCoordinateDao().insertOrUpdate(
+                            TowerCoordinateEntity(
+                                coordId = existingCoord?.coordId ?: 0,
+                                towerId = existing.towerId,
+                                latitude = row.latitude,
+                                longitude = row.longitude,
+                                coordinateSource = sourceName,
+                                verificationStatus = newStatus
+                            )
+                        )
+                        db.towerReferenceDao().updateTower(
+                            existing.copy(
+                                operatorName = row.operatorName ?: existing.operatorName,
+                                networkTechnology = row.networkTechnology ?: existing.networkTechnology,
+                                locationName = row.locationName ?: existing.locationName,
+                                coordinateSource = sourceName,
+                                verificationStatus = newStatus,
+                                lastUpdated = System.currentTimeMillis()
+                            )
+                        )
+                        updated++
+                    }
+                }
+            }
+        }
+
+        db.towerImportHistoryDao().insert(
+            TowerImportHistoryEntity(
+                fileName = fileName, sourceName = sourceName, totalRows = dataRows.size,
+                insertedCount = inserted, updatedCount = updated,
+                skippedVerifiedOverwriteCount = skippedVerified,
+                duplicateCount = duplicates, invalidCount = invalidCount
+            )
+        )
+
+        TowerImportSummary(fileName, dataRows.size, inserted, updated, skippedVerified, duplicates, invalidCount)
+    }
+
+    fun observeTowerReferenceCount(): Flow<Int> = db.towerReferenceDao().observeCount()
+
+    fun observeTowerDataSources(): Flow<List<com.cdr.analyzer.data.local.entity.TowerDataSourceEntity>> =
+        db.towerDataSourceDao().observeAll()
+
+    fun observeTowerImportHistory(): Flow<List<TowerImportHistoryEntity>> =
+        db.towerImportHistoryDao().observeRecent()
+
+    /** Exports all stored tower reference records & coordinates as a CSV file. */
+    suspend fun exportTowerReferenceCsv(outputFile: java.io.File): java.io.File = withContext(Dispatchers.IO) {
+        val towers = db.towerReferenceDao().getAllTowers()
+        val coords = db.towerCoordinateDao().getAllCoordinates().associateBy { it.towerId }
+        outputFile.parentFile?.mkdirs()
+        outputFile.bufferedWriter(Charsets.UTF_8).use { w ->
+            w.write("TowerID,MCC,MNC,LAC,TAC,CellID,CGI,ECGI,eNodeB_ID,gNodeB_ID,Latitude,Longitude,Operator,Technology,Location,Source,VerificationStatus,LastUpdated\n")
+            fun esc(v: String?): String {
+                val s = v.orEmpty()
+                return if (',' in s || '"' in s || '\n' in s) "\"${s.replace("\"", "\"\"")}\"" else s
+            }
+            for (t in towers) {
+                val c = coords[t.towerId]
+                w.write(
+                    listOf(
+                        t.towerId.toString(),
+                        esc(t.mcc), esc(t.mnc), esc(t.lac), esc(t.tac), esc(t.cellId),
+                        esc(t.cgi), esc(t.ecgi), esc(t.eNodeBId), esc(t.gNodeBId),
+                        c?.latitude?.toString().orEmpty(), c?.longitude?.toString().orEmpty(),
+                        esc(t.operatorName), esc(t.networkTechnology), esc(t.locationName),
+                        esc(c?.coordinateSource ?: t.coordinateSource),
+                        esc(c?.verificationStatus ?: t.verificationStatus),
+                        t.lastUpdated.toString()
+                    ).joinToString(",") + "\n"
+                )
+            }
+        }
+        outputFile
+    }
+
+    /** Completely resets all imported CDR, analysis, profile, and tower data in Room, keeping app license intact. */
+    suspend fun resetAllData(): CdrCaseEntity = withContext(Dispatchers.IO) {
+        db.clearAllTables()
+        ensureDefaultCase()
+    }
 
     private fun resolveDisplayName(contentResolver: ContentResolver, uri: Uri): String {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->

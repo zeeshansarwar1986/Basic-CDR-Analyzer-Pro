@@ -19,8 +19,11 @@ import com.cdr.analyzer.data.model.DashboardSummary
 import com.cdr.analyzer.data.model.DuplicateHandlingMode
 import com.cdr.analyzer.data.model.DurationFormat
 import com.cdr.analyzer.data.model.InvestigationSummary
+import com.cdr.analyzer.data.model.TowerFilterState
+import com.cdr.analyzer.data.model.TowerIntelligenceDashboard
 import com.cdr.analyzer.data.repository.ImportCommitOptions
 import com.cdr.analyzer.report.ReportGenerator
+import com.cdr.analyzer.report.TowerReportGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +75,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _analystFindings = MutableStateFlow("")
     val analystFindings: StateFlow<String> = _analystFindings.asStateFlow()
+
+    private val _towerDashboard = MutableStateFlow<TowerIntelligenceDashboard?>(null)
+    val towerDashboard: StateFlow<TowerIntelligenceDashboard?> = _towerDashboard.asStateFlow()
+
+    private val _towerFilter = MutableStateFlow(TowerFilterState())
+    val towerFilter: StateFlow<TowerFilterState> = _towerFilter.asStateFlow()
+
+    val towerReferenceCount: StateFlow<Int> = repo.observeTowerReferenceCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val towerDataSources = repo.observeTowerDataSources()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val towerImportHistory = repo.observeTowerImportHistory()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val cases: StateFlow<List<CdrCaseEntity>> = repo.observeCases()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -462,4 +480,129 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    // ---- Tower Intelligence & Call Activity Map ----
+
+    fun refreshTowerDashboard() {
+        val caseId = _activeCaseId.value ?: return
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                _towerDashboard.value = repo.computeTowerDashboard(caseId, _towerFilter.value)
+            } catch (t: Throwable) {
+                _statusMessage.value = "Tower analysis error: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun applyTowerFilter(filter: TowerFilterState) {
+        _towerFilter.value = filter
+        refreshTowerDashboard()
+    }
+
+    fun importTowerReference(uri: Uri, sourceName: String, markVerified: Boolean) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                val cr = getApplication<Application>().contentResolver
+                val res = repo.importTowerReferenceFile(cr, uri, sourceName, markVerified)
+                _statusMessage.value = "Tower DB: +${res.insertedCount} added, ${res.updatedCount} updated, ${res.skippedVerifiedOverwriteCount} verified protected."
+                refreshTowerDashboard()
+            } catch (t: Throwable) {
+                _statusMessage.value = "Tower import failed: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun exportTowerReferenceCsv() {
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                val dir = File(getApplication<Application>().cacheDir, "reports")
+                val out = File(dir, "Tower_Reference_DB_${System.currentTimeMillis()}.csv")
+                repo.exportTowerReferenceCsv(out)
+                _lastExportedFile.value = out
+                _statusMessage.value = "Tower Reference CSV exported: ${out.name}"
+            } catch (t: Throwable) {
+                _statusMessage.value = "Tower DB export failed: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun exportTowerPdf() {
+        val dash = _towerDashboard.value ?: return
+        val caseName = cases.value.firstOrNull { it.caseId == _activeCaseId.value }?.caseName ?: "CDR Case"
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                val dir = File(getApplication<Application>().cacheDir, "reports")
+                val out = File(dir, "Tower_Report_${System.currentTimeMillis()}.pdf")
+                withContext(Dispatchers.IO) {
+                    TowerReportGenerator.exportPdf(caseName, _towerFilter.value.phoneNumber.ifBlank { null }, dash, out)
+                }
+                _lastExportedFile.value = out
+                _statusMessage.value = "Tower PDF report saved: ${out.name}"
+            } catch (t: Throwable) {
+                _statusMessage.value = "Tower PDF failed: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun exportTowerExcel() {
+        val dash = _towerDashboard.value ?: return
+        val caseName = cases.value.firstOrNull { it.caseId == _activeCaseId.value }?.caseName ?: "CDR Case"
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                val dir = File(getApplication<Application>().cacheDir, "reports")
+                val out = File(dir, "Tower_Report_${System.currentTimeMillis()}.xlsx")
+                withContext(Dispatchers.IO) {
+                    TowerReportGenerator.exportXlsx(caseName, _towerFilter.value.phoneNumber.ifBlank { null }, dash, out)
+                }
+                _lastExportedFile.value = out
+                _statusMessage.value = "Tower Excel report saved: ${out.name}"
+            } catch (t: Throwable) {
+                _statusMessage.value = "Tower Excel failed: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    /** Completely resets all app data (records, cases, profiles, towers, analysis) while preserving device activation. */
+    fun resetAppData() {
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                val freshCase = repo.resetAllData()
+                _activeCaseId.value = freshCase.caseId
+                _pendingImports.value = emptyList()
+                _filteredRecords.value = emptyList()
+                _investigationSummary.value = null
+                _analystFindings.value = ""
+                _towerDashboard.value = null
+                _towerFilter.value = TowerFilterState()
+                _lastExportedFile.value = null
+                _statusMessage.value = "App reset complete. All data cleared."
+            } catch (t: Throwable) {
+                _statusMessage.value = "Reset failed: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun notifyStatus(msg: String) {
+        _statusMessage.value = msg
+    }
 }
+
+
