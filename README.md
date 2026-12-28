@@ -1,7 +1,26 @@
 # Basic CDR Analyzer Pro
 
 **100% Offline Android Call Detail Record (CDR) Analysis Platform**  
-Built with **Kotlin**, **Jetpack Compose (Material 3)**, and **Room SQLite**.
+Built with **Kotlin**, **Jetpack Compose (Material 3 — Green & White Theme)**, and **Room SQLite**.
+
+---
+
+## Direct APK Downloads (v1.1.0)
+- **Main App APK (16 MB):** [`releases/BasicCDRAnalyzerPro-v1.1.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/BasicCDRAnalyzerPro-v1.1.0-debug.apk)
+- **Companion KeyGen APK (15 MB):** [`releases/CDRAnalyzerKeyGen-v1.0.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/CDRAnalyzerKeyGen-v1.0.0-debug.apk)
+
+---
+
+## App Screenshots & Interactive Preview
+- **Interactive HTML Preview:** [`docs/app_preview.html`](docs/app_preview.html) *(supports `?tab=activation|home|import|profiles|compare|quality` and live `S / M / L / XL` font scaling)*
+
+| Activation Gate (Device ID) | Dashboard (Green & White) | Multi-CSV Import |
+| :---: | :---: | :---: |
+| ![Activation Screen](docs/screenshots/activation_screen.png) | ![Home Dashboard](docs/screenshots/home_screen.png) | ![Import Screen](docs/screenshots/import_screen.png) |
+
+| Saved CSV Profiles | Cross-File Comparison | Data Quality Score |
+| :---: | :---: | :---: |
+| ![Profiles Screen](docs/screenshots/profiles_screen.png) | ![Comparison Screen](docs/screenshots/compare_screen.png) | ![Data Quality Screen](docs/screenshots/quality_screen.png) |
 
 ---
 

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Basic CDR Analyzer Pro v1.1.0 — Green & White Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #F8FAFC;
+      --foreground: #0F241C;
+      --muted-foreground: #475569;
+      --border: #CBD5E1;
+      --card: #FFFFFF;
+    }
+    .gw-primary { color: #047857; }
+    .gw-bg-primary { background: #047857; color: #FFFFFF; }
+    .gw-gradient { background: linear-gradient(135deg, #10B981 0%, #047857 55%, #064E3B 100%); color: #FFFFFF; }
+    .gw-soft { background: #F3FAF6; }
+    .gw-mint { background: #D1FAE5; color: #064E3B; }
+    .gw-border { border-color: #B7DEC8; }
+    .gw-text { color: #0F241C; }
+    .gw-muted { color: #335246; }
+    .phone-frame { max-width: 416px; margin: 0 auto; }
+    .tab-active { color: #047857; background: #D1FAE5; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-4xl mx-auto space-y-4">
+    <!-- Header with new modern Green & White adaptive icon -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3">
+        <!-- App Icon SVG -->
+        <svg class="w-12 h-12 rounded-2xl shadow-sm shrink-0" viewBox="0 0 108 108">
+          <defs>
+            <linearGradient id="iconGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#10B981"/>
+              <stop offset="55%" stop-color="#047857"/>
+              <stop offset="100%" stop-color="#064E3B"/>
+            </linearGradient>
+          </defs>
+          <rect width="108" height="108" rx="26" fill="url(#iconGrad)"/>
+          <circle cx="54" cy="54" r="40" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2"/>
+          <path d="M54,23 L78,33 L78,52 C78,68 67,80 54,85 C41,80 30,68 30,52 L30,33 Z" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"/>
+          <rect x="41" y="56" width="5.5" height="12" rx="2" fill="#FFFFFF"/>
+          <rect x="51.25" y="46" width="5.5" height="22" rx="2" fill="#FFFFFF"/>
+          <rect x="61.5" y="50" width="5.5" height="18" rx="2" fill="#A7F3D0"/>
+          <path d="M41,47 L49,40 L56,43 L66,35" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="66" cy="35" r="3" fill="#FFFFFF"/>
+        </svg>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">Basic CDR Analyzer Pro v1.1.0</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">Green & White UI • Accessibility Font Scaling (S/M/L/XL) • Offline KeyGen</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <button onclick="switchTab('activation')" class="px-2.5 py-1 rounded-full border border-[var(--border)] font-medium">View Activation Gate</button>
+        <button onclick="switchTab('home')" class="px-2.5 py-1 rounded-full gw-bg-primary font-medium">View App</button>
+      </div>
+    </div>
+
+    <!-- Phone Preview -->
+    <div class="phone-frame rounded-[28px] overflow-hidden border gw-border gw-soft gw-text shadow-md flex flex-col">
+      <!-- Status Bar -->
+      <div class="flex items-center justify-between px-5 pt-3 pb-1 text-xs gw-muted">
+        <span class="font-semibold">11:05</span>
+        <span>Green & White • Offline</span>
+      </div>
+
+      <!-- Dynamic Screen Content with Live Font Scaling -->
+      <div id="screen-container" class="px-4 py-3 space-y-3 min-h-[540px]" style="font-size: 14px;"></div>
+
+      <!-- Bottom Nav -->
+      <nav id="bottom-nav" class="grid grid-cols-5 gap-1 px-2 py-2 border-t gw-border bg-white text-xs">
+        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center py-1.5 rounded-xl font-medium tab-active">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Home</span>
+        </button>
+        <button onclick="switchTab('import')" id="nav-import" class="flex flex-col items-center py-1.5 rounded-xl font-medium gw-muted">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+          <span>Import</span>
+        </button>
+        <button onclick="switchTab('profiles')" id="nav-profiles" class="flex flex-col items-center py-1.5 rounded-xl font-medium gw-muted">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+          <span>Profiles</span>
+        </button>
+        <button onclick="switchTab('compare')" id="nav-compare" class="flex flex-col items-center py-1.5 rounded-xl font-medium gw-muted">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+          <span>Compare</span>
+        </button>
+        <button onclick="switchTab('quality')" id="nav-quality" class="flex flex-col items-center py-1.5 rounded-xl font-medium gw-muted">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Quality</span>
+        </button>
+      </nav>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl gw-bg-primary text-xs font-medium shadow-lg"></div>
+  </div>
+
+  <script>
+    let currentTab = 'home';
+    let fontScale = 'M';
+    const scalePx = { S: '12px', M: '14px', L: '16.5px', XL: '19px' };
+    let dupMode = 'MARK_PROBABLE';
+    let qualityFilter = 'ALL';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function setFontScale(s) {
+      fontScale = s;
+      document.getElementById('screen-container').style.fontSize = scalePx[s];
+      showToast('Text size changed to ' + s);
+      render();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('bottom-nav').style.display = tab === 'activation' ? 'none' : 'grid';
+      ['home', 'import', 'profiles', 'compare', 'quality'].forEach(t => {
+        const btn = document.getElementById('nav-' + t);
+        if (!btn) return;
+        if (t === tab) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('gw-muted');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('gw-muted');
+        }
+      });
+      render();
+    }
+
+    function renderFontBar() {
+      return `
+        <div class="p-2.5 rounded-2xl bg-white border gw-border flex items-center justify-between gap-2">
+          <div>
+            <div class="font-semibold" style="font-size:0.88em;">Text Size / فونٹ سائز</div>
+            <div class="gw-muted" style="font-size:0.75em;">Live accessibility scaling</div>
+          </div>
+          <div class="flex gap-1">
+            ${['S','M','L','XL'].map(s => `<button onclick="setFontScale('${s}')" class="px-2.5 py-1 rounded-lg border font-bold ${fontScale === s ? 'gw-bg-primary border-transparent' : 'gw-border gw-muted'}" style="font-size:0.8em;">${s}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActivation() {
+      return `
+        <div class="gw-gradient rounded-3xl p-6 text-center space-y-2 mt-2">
+          <div class="w-14 h-14 mx-auto rounded-full bg-white/20 flex items-center justify-center">
+            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div class="font-bold" style="font-size:1.3em;">Basic CDR Analyzer Pro</div>
+          <div style="font-size:0.85em; color:#D1FAE5;">One-Time Offline Device Activation</div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-white border gw-border space-y-3">
+          <div class="font-semibold">Your Device ID</div>
+          <div class="p-3 rounded-xl gw-soft border gw-border flex items-center justify-between">
+            <span class="font-mono font-bold gw-primary">CDR-7F4A-91C2-E803</span>
+            <button onclick="showToast('Device ID copied!')" class="px-2.5 py-1 rounded-lg border gw-border text-xs font-medium">Copy</button>
+          </div>
+          <div class="gw-muted" style="font-size:0.82em;">Share this Device ID with the developer KeyGen app to generate your permanent activation key.</div>
+          <input type="text" placeholder="CDRPRO-XXXX-XXXX-XXXX" class="w-full px-3 py-2.5 rounded-xl border gw-border font-mono" style="font-size:0.9em;" />
+          <button onclick="showToast('Activated permanently on this device!'); switchTab('home')" class="w-full py-2.5 rounded-xl gw-bg-primary font-semibold">Activate App</button>
+        </div>
+
+        ${renderFontBar()}
+      `;
+    }
+
+    function renderHome() {
+      return `
+        <div class="gw-gradient rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-bold" style="font-size:1.2em;">Basic CDR Analyzer Pro</div>
+              <div style="font-size:0.8em; color:#D1FAE5;">100% Offline • 4,820 normalized records</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-white/20 font-bold" style="font-size:0.72em;">PRO ACTIVE</span>
+          </div>
+        </div>
+
+        ${renderFontBar()}
+
+        <button onclick="switchTab('profiles')" class="w-full text-left p-3.5 rounded-2xl bg-white border gw-border">
+          <div class="font-semibold">Saved CSV Profiles</div>
+          <div class="gw-muted" style="font-size:0.82em;">Intelligent Auto Format Memory & Operator Templates</div>
+          <div class="font-bold gw-primary mt-1" style="font-size:1.15em;">4 Profiles</div>
+        </button>
+
+        <button onclick="switchTab('compare')" class="w-full text-left p-3.5 rounded-2xl bg-white border gw-border">
+          <div class="font-semibold">Multi-File Case Comparison</div>
+          <div class="gw-muted" style="font-size:0.82em;">Cross-File Contacts, IMEI, IMSI, Cell ID & Duplicates</div>
+          <div class="font-bold mt-1" style="font-size:1.15em; color:#059669;">3 Files • 42 Common</div>
+        </button>
+
+        <button onclick="switchTab('quality')" class="w-full text-left p-3.5 rounded-2xl bg-white border gw-border flex items-center gap-3">
+          <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#D1FAE5" stroke-width="6"></circle>
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#047857" stroke-width="6" stroke-dasharray="163.36" stroke-dashoffset="13" stroke-linecap="round"></circle>
+            </svg>
+            <div class="absolute text-center font-bold gw-primary" style="font-size:0.95em;">92</div>
+          </div>
+          <div>
+            <div class="font-semibold">Data Quality Score</div>
+            <div class="gw-muted" style="font-size:0.82em;">Completeness 95.4% • Validity 91.8%</div>
+          </div>
+        </button>
+
+        <button onclick="switchTab('import')" class="w-full py-2.5 rounded-xl gw-bg-primary font-semibold">Import Multiple CSV Files</button>
+      `;
+    }
+
+    function renderImport() {
+      return `
+        <div class="font-bold" style="font-size:1.15em;">Multi-CSV Import & Mapping</div>
+        <button onclick="showToast('OpenMultipleDocuments picker opened')" class="w-full py-2.5 rounded-xl gw-bg-primary font-semibold">Select Multiple CSV Files</button>
+        <div class="p-3.5 rounded-2xl bg-white border gw-border space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="font-semibold">jazz_dec_export.csv</span>
+            <span class="px-2 py-0.5 rounded-full gw-mint font-semibold" style="font-size:0.75em;">100% Match</span>
+          </div>
+          <div class="gw-muted" style="font-size:0.82em;">Profile: Jazz Standard Export • Comma (,) • UTF-8</div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button onclick="showToast('Column mapping editor')" class="py-1.5 rounded-xl border gw-border font-medium" style="font-size:0.85em;">Review & Map</button>
+            <button onclick="showToast('Imported jazz_dec_export.csv')" class="py-1.5 rounded-xl gw-bg-primary font-medium" style="font-size:0.85em;">Import Now</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfiles() {
+      return `
+        <div class="flex justify-between items-center">
+          <div class="font-bold" style="font-size:1.15em;">CSV Format Profiles</div>
+          <button onclick="showToast('Create custom profile')" class="px-2.5 py-1 rounded-lg gw-bg-primary font-semibold" style="font-size:0.8em;">+ New</button>
+        </div>
+        ${[
+          ['Jazz Standard Export', 'Jazz • 14 uses', 'Comma (,) • UTF-8 • SECONDS'],
+          ['Zong Semicolon CDR', 'Zong • 9 uses', 'Semicolon (;) • UTF-8 • HH_MM_SS'],
+          ['Telenor Tower Sheet', 'Telenor • 6 uses', 'Comma (,) • ISO-8859-1 • MM_SS']
+        ].map(([t, s, d]) => `
+          <div class="p-3.5 rounded-2xl bg-white border gw-border">
+            <div class="font-semibold">${t}</div>
+            <div class="gw-primary font-medium" style="font-size:0.82em;">${s}</div>
+            <div class="gw-muted" style="font-size:0.78em;">${d}</div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderCompare() {
+      return `
+        <div class="font-bold" style="font-size:1.15em;">Cross-File Comparison</div>
+        <div class="grid grid-cols-4 gap-1.5 text-center">
+          ${[['3','Files'],['4.8k','Recs'],['1.2k','Unique'],['42','Common']].map(([v,k]) => `
+            <div class="p-2 rounded-xl bg-white border gw-border">
+              <div class="font-bold gw-primary">${v}</div>
+              <div class="gw-muted" style="font-size:0.72em;">${k}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border gw-border space-y-2">
+          <div class="font-semibold" style="font-size:0.9em;">Source-Wise Call Volume</div>
+          ${[['jazz_dec.csv', 48, 36, 16], ['zong_dec.csv', 34, 42, 12], ['telenor.csv', 26, 28, 20]].map(([n,a,b,c]) => `
+            <div>
+              <div style="font-size:0.8em;" class="mb-1">${n}</div>
+              <div class="flex h-3 rounded-full overflow-hidden gw-soft">
+                <div style="width:${a}%; background:#047857;"></div>
+                <div style="width:${b}%; background:#10B981;"></div>
+                <div style="width:${c}%; background:#D97706;"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border gw-border space-y-1.5">
+          <div class="font-semibold" style="font-size:0.9em;">Duplicate Policy</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${[['KEEP_ALL','Keep All'],['MARK_PROBABLE','Mark Probable'],['EXCLUDE','Exclude Confirmed']].map(([k,l]) => `
+              <button onclick="dupMode='${k}'; render()" class="px-2 py-1 rounded-lg border ${dupMode===k ? 'gw-bg-primary border-transparent' : 'gw-border gw-muted'}" style="font-size:0.78em;">${l}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuality() {
+      return `
+        <div class="font-bold" style="font-size:1.15em;">Data Quality & Validation</div>
+        <div class="p-3.5 rounded-2xl bg-white border gw-border flex items-center gap-3">
+          <div class="text-2xl font-bold gw-primary">92.4</div>
+          <div style="font-size:0.82em;">
+            <div class="font-semibold">Completeness: 95.4% • Validity: 91.8%</div>
+            <div class="gw-muted">Valid: 4,620 • Warn: 112 • Invalid: 70 • Dup: 18</div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border gw-border space-y-2">
+          ${[['Mandatory Completeness (30%)',96.5],['Date/Time Validity (20%)',91.0],['Phone Validity (20%)',94.2],['Duration Validity (10%)',88.5],['Event Type (10%)',90.0],['Consistency (10%)',87.0]].map(([l,v]) => `
+            <div>
+              <div class="flex justify-between" style="font-size:0.8em;"><span>${l}</span><span class="font-semibold gw-primary">${v}%</span></div>
+              <div class="h-1.5 rounded-full gw-soft overflow-hidden mt-0.5"><div style="width:${v}%; background:#047857; height:100%;"></div></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function render() {
+      const c = document.getElementById('screen-container');
+      if (currentTab === 'activation') c.innerHTML = renderActivation();
+      else if (currentTab === 'home') c.innerHTML = renderHome();
+      else if (currentTab === 'import') c.innerHTML = renderImport();
+      else if (currentTab === 'profiles') c.innerHTML = renderProfiles();
+      else if (currentTab === 'compare') c.innerHTML = renderCompare();
+      else c.innerHTML = renderQuality();
+    }
+    const params = new URLSearchParams(window.location.search);
+    const initialTab = params.get('tab');
+    const validTabs = ['activation', 'home', 'import', 'profiles', 'compare', 'quality'];
+    switchTab(validTabs.includes(initialTab) ? initialTab : 'home');
+  </script>
+</body>
+</html>
