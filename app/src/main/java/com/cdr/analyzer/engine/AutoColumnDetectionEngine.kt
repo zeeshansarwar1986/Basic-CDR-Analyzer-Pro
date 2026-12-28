@@ -29,18 +29,18 @@ object AutoColumnDetectionEngine {
 
     private val HEADER_ALIASES: Map<CdrField, List<String>> = mapOf(
         CdrField.CALLING_NUMBER to listOf(
-            "a_party", "a_number", "aparty", "anumber", "calling", "calling_number",
+            "call_org_num", "a_party", "a_number", "aparty", "anumber", "calling", "calling_number",
             "calling_no", "caller", "caller_id", "source", "src", "origin", "msisdn",
             "from", "from_number", "call_from", "sub_a"
         ),
         CdrField.CALLED_NUMBER to listOf(
-            "b_party", "b_number", "bparty", "bnumber", "called", "called_number",
+            "call_dialed_num", "b_number", "b_party", "bparty", "bnumber", "called", "called_number",
             "called_no", "callee", "destination", "dest", "dst", "to", "to_number",
             "dialed", "dialled", "call_to", "sub_b", "other_party"
         ),
         CdrField.DATE_TIME to listOf(
-            "datetime", "date_time", "timestamp", "call_timestamp", "call_datetime",
-            "start_time", "event_time", "date_and_time", "strt_tm", "call_date_time"
+            "start_time", "datetime", "date_time", "timestamp", "call_timestamp", "call_datetime",
+            "event_time", "date_and_time", "strt_tm", "call_date_time"
         ),
         CdrField.DATE to listOf(
             "date", "call_date", "event_date", "dt", "start_date", "strt_dt"
@@ -49,11 +49,11 @@ object AutoColumnDetectionEngine {
             "time", "call_time", "event_time_only", "tm", "start_tm"
         ),
         CdrField.DURATION to listOf(
-            "duration", "dur", "call_duration", "sec", "secs", "seconds", "call_dur",
-            "bill_sec", "duration_sec", "length"
+            "duration_seconds", "duration_sec", "duration", "dur", "call_duration", "sec", "secs",
+            "seconds", "call_dur", "bill_sec", "length"
         ),
         CdrField.EVENT_TYPE to listOf(
-            "event_type", "call_type", "type", "direction", "call_direction", "dir",
+            "direction", "call_direction", "event_type", "call_type", "type", "dir",
             "service", "service_type", "event", "activity", "in_out"
         ),
         CdrField.IMEI to listOf(
@@ -63,13 +63,13 @@ object AutoColumnDetectionEngine {
             "imsi", "imsi_no", "imsi_number", "sim_id", "a_imsi"
         ),
         CdrField.CELL_ID to listOf(
-            "cell_id", "cellid", "cgi", "cell", "site_id", "tower_id", "cell_code", "lac_cell"
+            "cell_id", "cellid", "cgi", "cell", "tower_id", "cell_code", "lac_cell"
         ),
         CdrField.LAC to listOf(
-            "lac", "lac_id", "location_area", "location_area_code"
+            "lac_id", "lac", "location_area", "location_area_code"
         ),
         CdrField.LOCATION to listOf(
-            "location", "site", "site_name", "address", "cell_address", "tower_location",
+            "location", "site_id", "site", "site_name", "address", "cell_address", "tower_location",
             "area", "city", "site_address"
         ),
         CdrField.LATITUDE to listOf("latitude", "lat"),

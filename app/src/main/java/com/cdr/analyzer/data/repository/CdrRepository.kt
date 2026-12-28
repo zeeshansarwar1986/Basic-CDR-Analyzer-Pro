@@ -23,6 +23,7 @@ import com.cdr.analyzer.engine.CsvParserUtils
 import com.cdr.analyzer.engine.CrossFileComparisonEngine
 import com.cdr.analyzer.engine.DuplicateDetectionEngine
 import com.cdr.analyzer.engine.RecordNormalizerAndValidator
+import com.cdr.analyzer.engine.XlsxParserUtils
 import com.cdr.analyzer.report.CaseReportPayload
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
@@ -145,24 +146,45 @@ class CdrRepository(private val db: CdrDatabase) {
             if (read > 0) buf.copyOf(read) else ByteArray(0)
         } ?: ByteArray(0)
 
-        val encoding = CsvParserUtils.detectEncoding(sampleBytes)
-        val charset = CsvParserUtils.resolveCharset(encoding)
-        val sampleLines = contentResolver.openInputStream(uri)?.use { stream ->
-            BufferedReader(InputStreamReader(stream, charset)).useLines { seq ->
-                seq.take(35).toList()
-            }
-        } ?: emptyList()
+        if (XlsxParserUtils.isLegacyXlsBytes(sampleBytes) || fileName.lowercase().endsWith(".xls")) {
+            throw IllegalArgumentException("Legacy Excel (.xls) is not supported yet. Please save as .xlsx or .csv.")
+        }
 
+        val isXlsx = XlsxParserUtils.isXlsxBytes(sampleBytes) || XlsxParserUtils.isXlsxFileName(fileName)
         val profiles = db.profileDao().getAllProfiles()
         val forcedProfile = forcedProfileId?.let { id -> profiles.firstOrNull { it.profileId == id } }
 
-        CsvFormatMemoryEngine.inspectCsv(
+        val (effectiveSampleBytes, sampleLines) = if (isXlsx) {
+            val xlsxRows = contentResolver.openInputStream(uri)?.use { stream ->
+                XlsxParserUtils.readFirstSheetRows(stream, maxRows = 35)
+            } ?: emptyList()
+            val csvLines = xlsxRows.map { (_, cells) -> XlsxParserUtils.rowToCsvLine(cells) }
+            ByteArray(0) to csvLines
+        } else {
+            val encoding = CsvParserUtils.detectEncoding(sampleBytes)
+            val charset = CsvParserUtils.resolveCharset(encoding)
+            val lines = contentResolver.openInputStream(uri)?.use { stream ->
+                BufferedReader(InputStreamReader(stream, charset)).useLines { seq ->
+                    seq.take(35).map { line ->
+                        line.replace("\u0000", "").take(8192)
+                    }.toList()
+                }
+            } ?: emptyList()
+            sampleBytes to lines
+        }
+
+        if (sampleLines.isEmpty()) {
+            throw IllegalArgumentException("The selected file '$fileName' appears to be empty or unreadable.")
+        }
+
+        val result = CsvFormatMemoryEngine.inspectCsv(
             fileName = fileName,
-            sampleBytes = sampleBytes,
+            sampleBytes = effectiveSampleBytes,
             sampleLines = sampleLines,
             savedProfiles = profiles,
             forcedProfile = forcedProfile
         )
+        if (isXlsx) result.copy(encoding = "XLSX-OOXML", delimiter = ",") else result
     }
 
     // ---- Streaming Multi-File Import with Batched Room Inserts ----
@@ -258,16 +280,34 @@ class CdrRepository(private val db: CdrDatabase) {
         )
 
         // Stream raw lines preserving exact row numbers and immutable raw rows
-        val charset = CsvParserUtils.resolveCharset(options.encoding)
+        val probeBytes = contentResolver.openInputStream(options.uri)?.use { stream ->
+            val buf = ByteArray(8)
+            val r = stream.read(buf)
+            if (r > 0) buf.copyOf(r) else ByteArray(0)
+        } ?: ByteArray(0)
+        val isXlsx = options.encoding == "XLSX-OOXML" ||
+            XlsxParserUtils.isXlsxBytes(probeBytes) ||
+            XlsxParserUtils.isXlsxFileName(options.fileName)
+
         val rawRows = ArrayList<Pair<Int, String>>()
-        contentResolver.openInputStream(options.uri)?.use { stream ->
-            BufferedReader(InputStreamReader(stream, charset)).useLines { seq ->
-                var rowNum = 0
-                seq.forEach { rawLine ->
-                    rowNum++
-                    if (rowNum == 1) return@forEach // skip header line
-                    if (rawLine.isNotBlank()) {
-                        rawRows.add(rowNum to rawLine)
+        if (isXlsx) {
+            val allRows = contentResolver.openInputStream(options.uri)?.use { stream ->
+                XlsxParserUtils.readFirstSheetRows(stream, maxRows = Int.MAX_VALUE)
+            } ?: emptyList()
+            allRows.drop(1).forEach { (rowNum, cells) ->
+                rawRows.add(rowNum to XlsxParserUtils.rowToCsvLine(cells))
+            }
+        } else {
+            val charset = CsvParserUtils.resolveCharset(options.encoding)
+            contentResolver.openInputStream(options.uri)?.use { stream ->
+                BufferedReader(InputStreamReader(stream, charset)).useLines { seq ->
+                    var rowNum = 0
+                    seq.forEach { rawLine ->
+                        rowNum++
+                        if (rowNum == 1) return@forEach // skip header line
+                        if (rawLine.isNotBlank()) {
+                            rawRows.add(rowNum to rawLine.replace("\u0000", ""))
+                        }
                     }
                 }
             }

@@ -5,8 +5,8 @@ Built with **Kotlin**, **Jetpack Compose (Material 3 — Green & White Theme)**,
 
 ---
 
-## Direct APK Downloads (v1.1.0)
-- **Main App APK (16 MB):** [`releases/BasicCDRAnalyzerPro-v1.1.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/BasicCDRAnalyzerPro-v1.1.0-debug.apk)
+## Direct APK Downloads (v1.2.0)
+- **Main App APK (16 MB):** [`releases/BasicCDRAnalyzerPro-v1.2.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/BasicCDRAnalyzerPro-v1.2.0-debug.apk) *(Supports both CSV & Excel `.xlsx` CDR files!)*
 - **Companion KeyGen APK (15 MB):** [`releases/CDRAnalyzerKeyGen-v1.0.0-debug.apk`](https://raw.githubusercontent.com/zeeshansarwar1986/Basic-CDR-Analyzer-Pro/main/releases/CDRAnalyzerKeyGen-v1.0.0-debug.apk)
 
 ---

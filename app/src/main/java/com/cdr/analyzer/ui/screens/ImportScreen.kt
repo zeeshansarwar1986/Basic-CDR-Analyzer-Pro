@@ -92,20 +92,30 @@ fun ImportScreen(
     ) {
         item {
             Spacer(Modifier.height(8.dp))
-            Text("Multi-CSV Import & Mapping", style = MaterialTheme.typography.headlineSmall)
+            Text("Multi-File Import & Mapping", style = MaterialTheme.typography.headlineSmall)
             Text(
-                text = "Auto Profile Recognition applies saved mappings or runs full Auto Column Detection per file.",
+                text = "Supports CSV and Excel (.xlsx) CDR files. Auto Profile Recognition applies saved mappings or runs full Auto Column Detection per file.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = { filePicker.launch(arrayOf("text/*", "text/csv", "application/vnd.ms-excel", "*/*")) },
+                onClick = {
+                    filePicker.launch(
+                        arrayOf(
+                            "text/*",
+                            "text/csv",
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            "application/vnd.ms-excel",
+                            "*/*"
+                        )
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.UploadFile, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Select One or Multiple CSV Files")
+                Text("Select CSV or Excel (.xlsx) Files")
             }
         }
 

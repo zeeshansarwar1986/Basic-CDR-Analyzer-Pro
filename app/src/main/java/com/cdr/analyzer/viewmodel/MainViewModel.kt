@@ -212,16 +212,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isBusy.value = true
             try {
                 val cr = getApplication<Application>().contentResolver
-                val inspected = uris.map { uri ->
-                    PendingImportItem(
-                        uri = uri,
-                        inspection = repo.inspectCsvUri(cr, uri, forcedProfileId)
-                    )
+                val inspected = mutableListOf<PendingImportItem>()
+                val errors = mutableListOf<String>()
+                for (uri in uris) {
+                    try {
+                        val res = repo.inspectCsvUri(cr, uri, forcedProfileId)
+                        inspected.add(PendingImportItem(uri = uri, inspection = res))
+                    } catch (t: Throwable) {
+                        errors.add(t.message ?: "Unreadable file")
+                    }
                 }
-                _pendingImports.value = _pendingImports.value + inspected
-                _statusMessage.value = "Inspected ${inspected.size} CSV file(s)."
-            } catch (e: Exception) {
-                _statusMessage.value = "Failed to inspect CSV: ${e.message}"
+                if (inspected.isNotEmpty()) {
+                    _pendingImports.value = _pendingImports.value + inspected
+                }
+                _statusMessage.value = when {
+                    inspected.isNotEmpty() && errors.isEmpty() -> "Inspected ${inspected.size} file(s)."
+                    inspected.isNotEmpty() -> "Inspected ${inspected.size} file(s); ${errors.size} failed: ${errors.first()}"
+                    else -> "Could not read file: ${errors.firstOrNull() ?: "Unknown error"}"
+                }
+            } catch (t: Throwable) {
+                _statusMessage.value = "Failed to inspect file: ${t.message}"
             } finally {
                 _isBusy.value = false
             }
