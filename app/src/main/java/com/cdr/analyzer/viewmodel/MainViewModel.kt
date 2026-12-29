@@ -577,6 +577,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun exportTowerKml() {
+        val dash = _towerDashboard.value ?: return
+        if (dash.mappedTowers.isEmpty()) {
+            _statusMessage.value = "No mapped tower coordinates available for KML export."
+            return
+        }
+        val caseName = cases.value.firstOrNull { it.caseId == _activeCaseId.value }?.caseName ?: "CDR Case"
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                val dir = File(getApplication<Application>().cacheDir, "reports")
+                val out = File(dir, "Tower_Map_${System.currentTimeMillis()}.kml")
+                withContext(Dispatchers.IO) {
+                    TowerReportGenerator.exportKml(caseName, dash, out)
+                }
+                _lastExportedFile.value = out
+                _statusMessage.value = "Tower KML saved: ${out.name}"
+            } catch (t: Throwable) {
+                _statusMessage.value = "Tower KML failed: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun exportTowerHtmlMap() {
+        val dash = _towerDashboard.value ?: return
+        val caseName = cases.value.firstOrNull { it.caseId == _activeCaseId.value }?.caseName ?: "CDR Case"
+        viewModelScope.launch {
+            _isBusy.value = true
+            try {
+                val dir = File(getApplication<Application>().cacheDir, "reports")
+                val out = File(dir, "Interactive_Tower_Map_${System.currentTimeMillis()}.html")
+                withContext(Dispatchers.IO) {
+                    TowerReportGenerator.exportInteractiveHtmlMap(caseName, dash, out)
+                }
+                _lastExportedFile.value = out
+                _statusMessage.value = "Interactive HTML Map saved: ${out.name}"
+            } catch (t: Throwable) {
+                _statusMessage.value = "HTML Map export failed: ${t.message}"
+            } finally {
+                _isBusy.value = false
+            }
+        }
+    }
+
     /** Completely resets all app data (records, cases, profiles, towers, analysis) while preserving device activation. */
     fun resetAppData() {
         viewModelScope.launch {

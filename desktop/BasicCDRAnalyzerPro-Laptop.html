@@ -854,12 +854,17 @@ function isValidCoord(lat, lon) {
 function mayOverwrite(existingStatus, incomingVerified) {
   return !(existingStatus === "VERIFIED" && !incomingVerified);
 }
+function stripDotZero(v) {
+  const s = String(v ?? "").trim();
+  return /^-?\d+\.0+$/.test(s) ? s.replace(/\.0+$/, "") : s;
+}
 function extractTowerKey(r) {
-  let cell = (r.cellId || "").trim();
+  let cell = stripDotZero(r.cellId);
   if (!cell || cell.toUpperCase() === "NA") return null;
-  let mcc = r.mcc || "", mnc = r.mnc || "", lac = r.lac || "", tac = r.tac || "";
-  let cgi = r.cgi || "", ecgi = r.ecgi || "";
-  const enb = r.eNodeBId || "", gnb = r.gNodeBId || "";
+  let mcc = stripDotZero(r.mcc), mnc = stripDotZero(r.mnc), lac = stripDotZero(r.lac), tac = stripDotZero(r.tac);
+  let cgi = stripDotZero(r.cgi), ecgi = stripDotZero(r.ecgi);
+  const enb = stripDotZero(r.eNodeBId), gnb = stripDotZero(r.gNodeBId);
+  const opClean = stripDotZero(r.operatorName);
 
   const m = (ecgi || cgi || cell).match(CGI_RE);
   if (m) {
@@ -878,7 +883,7 @@ function extractTowerKey(r) {
     : /[A-Fa-f]/.test(cell) ? "4G" : "";
   if (!tac && tech === "4G" && /^\d+$/.test(lac)) tac = lac;
   if (!ecgi && tech === "4G" && mcc && mnc && tac) ecgi = `${mcc}-${mnc}-${tac}-${cell}`;
-  return { mcc, mnc, lac, tac, cellId: cell, cgi, ecgi, eNodeBId: enb, gNodeBId: gnb, operatorName: r.operatorName || "", tech };
+  return { mcc, mnc, lac, tac, cellId: cell, cgi, ecgi, eNodeBId: enb, gNodeBId: gnb, operatorName: opClean, tech };
 }
 function matchTowerRef(k) {
   const refs = DB.towerRefs;
@@ -1142,6 +1147,211 @@ function exportTowerRefCsv() {
   const csv = rows.map(r => r.map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
   downloadBlob(`Tower_Reference_DB_${Date.now()}.csv`, csv, "text/csv");
   toast("Tower Reference CSV exported ✅");
+}
+
+function exportTowerKml() {
+  const td = buildTowerDashboard();
+  const caseName = DB.cases.find(c=>c.id===DB.activeCaseId)?.name || "CDR Case";
+  const mapped = td.mapped;
+  if (!mapped.length) {
+    toast("No mapped tower coordinates available for KML export.");
+    return;
+  }
+  const placemarks = mapped.map(t => {
+    const styleId = t.status === "VERIFIED" ? "verifiedTower" : "unverifiedTower";
+    const desc = [
+      `<b>Cell ID:</b> ${escXml(t.cellId)}`,
+      `<b>MCC/MNC:</b> ${escXml(t.mcc||"-")}/${escXml(t.mnc||"-")}`,
+      `<b>LAC/TAC:</b> ${escXml(t.lac||"-")}/${escXml(t.tac||"-")}`,
+      t.cgi ? `<b>CGI:</b> ${escXml(t.cgi)}` : "",
+      t.ecgi ? `<b>ECGI:</b> ${escXml(t.ecgi)}` : "",
+      `<b>Operator:</b> ${escXml(t.operatorName||"Unknown")} | <b>Tech:</b> ${escXml(t.tech||"Unknown")}`,
+      `<b>Verification Status:</b> ${escXml(t.status)}`,
+      t.source ? `<b>Source:</b> ${escXml(t.source)}` : "",
+      `<b>Total Records:</b> ${t.total} (In: ${t.inc}, Out: ${t.out}, SMS: ${t.sms})`,
+      `<b>Total Duration:</b> ${formatDur(t.dur)}`,
+      `<b>Unique Contacts:</b> ${t.uniqueContacts}`,
+      `<b>Activity:</b> ${fmtTs(t.first)} to ${fmtTs(t.last)}`,
+      `<br/><i>Note: Approximate network tower sector — NOT exact GPS location or continuous tracking.</i>`
+    ].filter(Boolean).join("<br/>");
+    return `  <Placemark>
+    <name>Cell ${escXml(t.cellId)} (${t.total} recs)</name>
+    <styleUrl>#${styleId}</styleUrl>
+    <description><![CDATA[${desc}]]></description>
+    <Point><coordinates>${t.lon},${t.lat},0</coordinates></Point>
+  </Placemark>`;
+  }).join("\n");
+
+  const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>Basic CDR Analyzer Pro — ${escXml(caseName)} (${mapped.length} Towers)</name>
+  <description>Discrete cell tower connection markers only. NOT exact GPS locations or continuous movement paths.</description>
+  <Style id="verifiedTower"><IconStyle><color>ff577804</color><scale>1.1</scale></IconStyle></Style>
+  <Style id="unverifiedTower"><IconStyle><color>ff0677d9</color><scale>1.0</scale></IconStyle></Style>
+${placemarks}
+</Document>
+</kml>`;
+  downloadBlob(`Tower_Map_${Date.now()}.kml`, kml, "application/vnd.google-earth.kml+xml");
+  toast(`KML exported (${mapped.length} towers) ✅`);
+}
+
+function exportInteractiveHtmlMap() {
+  const td = buildTowerDashboard();
+  const caseName = DB.cases.find(c=>c.id===DB.activeCaseId)?.name || "CDR Case";
+  const payload = JSON.stringify({
+    caseName,
+    generatedAt: new Date().toISOString(),
+    mapped: td.mapped,
+    unmatched: td.unmatched,
+    events: td.events.slice(0, 1500)
+  }).replace(/</g, "\\u003c");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Interactive Tower Map — ${escXml(caseName)}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  body{background:#f3faf6;color:#0f241c;display:flex;flex-direction:column;min-height:100vh}
+  header{background:linear-gradient(120deg,#10b981,#047857,#064e3b);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:18px;font-weight:800} header p{font-size:12px;color:#d1fae5}
+  .warn{background:#fffbeb;border-bottom:1px solid #fde68a;color:#b45309;padding:8px 18px;font-size:12px;font-weight:600}
+  .bar{display:flex;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid #d5e8de;flex-wrap:wrap;align-items:center}
+  input,select,button{padding:6px 10px;border-radius:8px;border:1px solid #b7e4c7;font-size:12px;background:#fff;color:#064e3b}
+  button{cursor:pointer;font-weight:700} button.active{background:#047857;color:#fff;border-color:#047857}
+  .layout{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;padding:12px 16px;flex:1}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid #d5e8de;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .map-wrap{position:relative;height:460px;border-radius:12px;overflow:hidden;border:1px solid #b7e4c7;background:#eaf7f0}
+  .map-wrap.sat{background:#0d2b22;border-color:#065f46}
+  canvas{width:100%;height:100%;display:block;cursor:grab} canvas:active{cursor:grabbing}
+  .ctrls{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
+  .ctrls button{width:32px;height:32px;font-size:15px}
+  .badge{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;display:inline-block}
+  .ok{background:#d1fae5;color:#065f46}.unv{background:#fef3c7;color:#92400e}.bad{background:#fee2e2;color:#991b1b}
+  .tbl{max-height:240px;overflow:auto;border:1px solid #e2efe8;border-radius:10px}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th{background:#ecfdf5;padding:6px 8px;text-align:left;position:sticky;top:0}
+  td{padding:5px 8px;border-bottom:1px solid #edf5f0} tr:hover{background:#f0fdf4;cursor:pointer} tr.hl{background:#d1fae5}
+  .mono{font-family:monospace}.muted{color:#4b6359;font-size:11.5px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>📡 Interactive Tower Intelligence Map — ${escXml(caseName)}</h1><p>Self-contained Offline HTML Report • Generated by Basic CDR Analyzer Pro v2.0.0</p></div>
+  <div id="kpis" style="font-size:12px;font-weight:700"></div>
+</header>
+<div class="warn">⚠ Approximate network tower sectors only — NOT exact GPS location or proof of continuous physical movement.</div>
+<div class="bar">
+  <input id="q" placeholder="Search Cell ID / Operator / Phone..." oninput="render()"/>
+  <select id="st" onchange="render()"><option value="">All Status</option><option value="VERIFIED">VERIFIED</option><option value="UNVERIFIED">UNVERIFIED</option></select>
+  <button id="satBtn" onclick="toggleSat()">🛰️ Standard</button>
+  <button onclick="resetView()">⌖ Reset View</button>
+</div>
+<div class="layout">
+  <div class="card">
+    <div class="map-wrap" id="mapWrap"><canvas id="cv"></canvas>
+      <div class="ctrls">
+        <button onclick="zoom*=1.25;zoom=Math.min(6,zoom);draw()">+</button>
+        <button onclick="zoom/=1.25;zoom=Math.max(0.7,zoom);draw()">−</button>
+        <button onclick="resetView()">⌖</button>
+      </div>
+    </div>
+    <p class="muted">Drag to pan • Scroll or +/− to zoom • Click any marker or cluster • Green = Verified, Amber = Unverified • Discrete events only.</p>
+  </div>
+  <div class="card" id="detail"></div>
+</div>
+<div style="padding:0 16px 16px;display:grid;gap:12px">
+  <div class="card"><h3>Synchronized Activity Timeline</h3><div class="tbl" id="timeline"></div></div>
+  <div class="card" id="unmatchedBox"></div>
+</div>
+<script>
+const DATA = ${payload};
+let selKey = DATA.mapped[0]?.compositeKey || DATA.unmatched[0]?.compositeKey || null;
+let sat = false, zoom = 1, panX = 0, panY = 0, hits = [];
+const fmt = ts => ts ? new Date(ts).toISOString().replace('T',' ').slice(0,19) : '-';
+const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function toggleSat(){ sat=!sat; document.getElementById('mapWrap').classList.toggle('sat',sat); const b=document.getElementById('satBtn'); b.textContent=sat?'🛰️ Satellite':'🛰️ Standard'; b.classList.toggle('active',sat); draw(); }
+function resetView(){ zoom=1; panX=0; panY=0; draw(); }
+function filteredMapped(){
+  const q=(document.getElementById('q').value||'').trim().toLowerCase();
+  const st=document.getElementById('st').value;
+  return DATA.mapped.filter(t => (!st || t.status===st) && (!q || t.cellId.toLowerCase().includes(q) || (t.operatorName||'').toLowerCase().includes(q) || (t.locationName||'').toLowerCase().includes(q)));
+}
+function draw(){
+  const list=filteredMapped(), cv=document.getElementById('cv');
+  const dpr=window.devicePixelRatio||1, rect=cv.getBoundingClientRect();
+  cv.width=Math.max(100,rect.width*dpr); cv.height=Math.max(100,rect.height*dpr);
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  const w=rect.width, h=rect.height;
+  ctx.fillStyle=sat?'#0d2b22':'#eaf7f0'; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle=sat?'rgba(255,255,255,.08)':'rgba(4,120,87,.12)';
+  for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(w*i/6,0);ctx.lineTo(w*i/6,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,h*i/6);ctx.lineTo(w,h*i/6);ctx.stroke();}
+  hits=[];
+  if(!list.length){ctx.fillStyle=sat?'#fff':'#064e3b';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('Tower Location Not Available',w/2,h/2);return;}
+  const minLat=Math.min(...list.map(t=>t.lat)), maxLat=Math.max(...list.map(t=>t.lat));
+  const minLon=Math.min(...list.map(t=>t.lon)), maxLon=Math.max(...list.map(t=>t.lon));
+  const latS=Math.max(0.002,maxLat-minLat), lonS=Math.max(0.002,maxLon-minLon), pad=46;
+  const pts=list.map(t=>({t,cx:w/2+((pad+(t.lon-minLon)/lonS*(w-pad*2))-w/2)*zoom+panX,cy:h/2+((pad+(1-(t.lat-minLat)/latS)*(h-pad*2))-h/2)*zoom+panY}));
+  const thr=zoom<1.6?42:0, vis=new Array(pts.length).fill(false);
+  for(let i=0;i<pts.length;i++){
+    if(vis[i])continue; vis[i]=true; const cl=[pts[i]];
+    if(thr>0)for(let j=i+1;j<pts.length;j++)if(!vis[j]&&Math.hypot(pts[i].cx-pts[j].cx,pts[i].cy-pts[j].cy)<=thr){vis[j]=true;cl.push(pts[j]);}
+    const ax=cl.reduce((s,p)=>s+p.cx,0)/cl.length, ay=cl.reduce((s,p)=>s+p.cy,0)/cl.length;
+    if(cl.length>1){
+      const r=Math.min(28,18+cl.length*2);
+      ctx.beginPath();ctx.arc(ax,ay,r+7,0,Math.PI*2);ctx.fillStyle='rgba(4,120,87,.22)';ctx.fill();
+      ctx.beginPath();ctx.arc(ax,ay,r,0,Math.PI*2);ctx.fillStyle='#047857';ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(cl.length,ax,ay);
+      hits.push({x:ax,y:ay,r:r+6,cluster:true,key:cl[0].t.compositeKey});
+    } else {
+      const t=cl[0].t, sel=t.compositeKey===selKey, col=t.status==='VERIFIED'?'#047857':'#d97706';
+      const r=Math.min(18,9+Math.min(9,t.total));
+      ctx.beginPath();ctx.arc(ax,ay,r*1.85,0,Math.PI*2);ctx.fillStyle=col;ctx.globalAlpha=sel?0.34:0.16;ctx.fill();ctx.globalAlpha=1;
+      ctx.beginPath();ctx.arc(ax,ay,sel?r+2:r*0.72,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+      ctx.beginPath();ctx.arc(ax,ay,r*0.28,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+      if(sel||zoom>=1.35||list.length<=12){ctx.fillStyle=sat?'#fff':'#064e3b';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(t.cellId,ax,ay+r+4);}
+      hits.push({x:ax,y:ay,r:26,cluster:false,key:t.compositeKey});
+    }
+  }
+}
+function render(){
+  const list=filteredMapped(), all=DATA.mapped.concat(DATA.unmatched);
+  document.getElementById('kpis').textContent = 'Mapped: '+list.length+' • Unmatched: '+DATA.unmatched.length+' • Events: '+DATA.events.length;
+  const sel=all.find(t=>t.compositeKey===selKey)||list[0]||DATA.unmatched[0];
+  document.getElementById('detail').innerHTML = sel ? \`
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Cell \${esc(sel.cellId)}</h3><span class="badge \${sel.status==='VERIFIED'?'ok':sel.status==='UNVERIFIED'?'unv':'bad'}">\${sel.status}</span></div>
+    <div class="mono muted">MCC/MNC: \${esc(sel.mcc||'-')}/\${esc(sel.mnc||'-')} • LAC: \${esc(sel.lac||'-')} • TAC: \${esc(sel.tac||'-')}</div>
+    <div>Operator: <b>\${esc(sel.operatorName||'Unknown')}</b> • Tech: <b>\${esc(sel.tech||'Unknown')}</b></div>
+    <div style="color:#047857;font-weight:700">Coords: \${sel.lat!=null?sel.lat.toFixed(5)+', '+sel.lon.toFixed(5):'Tower Location Not Available'}</div>
+    <div class="muted">Source: \${esc(sel.source||'-')}</div>
+    <div style="font-weight:700;padding-top:6px;border-top:1px solid #edf5f0">Records: \${sel.total} • In: \${sel.inc} • Out: \${sel.out} • SMS: \${sel.sms}</div>
+    <div class="muted">Duration: \${sel.dur}s • Unique Contacts: \${sel.uniqueContacts}</div>
+    <div class="muted">Activity: \${fmt(sel.first)} → \${fmt(sel.last)}</div>
+  \` : '<p class="muted">No towers available.</p>';
+  document.getElementById('timeline').innerHTML = '<table><tr><th>Date/Time</th><th>Cell ID</th><th>Phone</th><th>Dir</th><th>Dur</th><th>Source Ref</th></tr>' +
+    DATA.events.slice(0,250).map(e=>\`<tr class="\${sel&&e.towerKey===sel.compositeKey?'hl':''}" onclick="selKey='\${esc(e.towerKey)}';render()"><td class="mono">\${fmt(e.ts)}</td><td><b>\${esc(e.cellId)}</b></td><td class="mono">\${esc(e.phone)}</td><td>\${esc(e.dir)}</td><td>\${e.dur}s</td><td class="muted">\${esc(e.file)} #\${e.row}</td></tr>\`).join('') + '</table>';
+  document.getElementById('unmatchedBox').innerHTML = DATA.unmatched.length
+    ? '<h3 style="color:#b45309">Unmatched Cell IDs (Tower Location Not Available) — '+DATA.unmatched.length+'</h3><div class="tbl"><table><tr><th>Cell ID</th><th>LAC</th><th>TAC</th><th>Operator</th><th>Records</th></tr>'+DATA.unmatched.map(t=>\`<tr onclick="selKey='\${esc(t.compositeKey)}';render()"><td><b>\${esc(t.cellId)}</b></td><td>\${esc(t.lac||'-')}</td><td>\${esc(t.tac||'-')}</td><td>\${esc(t.operatorName)}</td><td>\${t.total}</td></tr>\`).join('')+'</table></div>'
+    : '<h3>All detected towers have coordinates.</h3>';
+  draw();
+}
+const cv=document.getElementById('cv');
+let drag=false,sx=0,sy=0,moved=false;
+cv.onmousedown=e=>{drag=true;moved=false;sx=e.clientX;sy=e.clientY;};
+window.onmousemove=e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;panX+=dx;panY+=dy;sx=e.clientX;sy=e.clientY;draw();};
+window.onmouseup=()=>{drag=false;};
+cv.onclick=e=>{if(moved)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const h=hits.find(x=>Math.hypot(mx-x.x,my-x.y)<=x.r);if(h){if(h.cluster)zoom=Math.min(5,zoom*1.55);selKey=h.key;render();}};
+cv.onwheel=e=>{e.preventDefault();zoom=Math.max(0.7,Math.min(6,zoom*(e.deltaY<0?1.15:0.87)));draw();};
+render();
+<\/script>
+</body>
+</html>`;
+  downloadBlob(`Interactive_Tower_Map_${Date.now()}.html`, html, "text/html");
+  toast(`Interactive HTML Map exported (${td.mapped.length} towers) ✅`);
 }
 function printPdfReport() {
   const inv = buildInvestigation();
@@ -1764,6 +1974,8 @@ function renderTowers() {
         <button class="btn-light" onclick="openTowerDbModal()">🗄️ Tower DB Mgr</button>
         <button class="btn-light" onclick="printPdfReport()">📄 Tower PDF (+Map)</button>
         <button class="btn-light" onclick="exportExcelWorkbook('Tower_Report')">📊 Tower Excel</button>
+        <button class="btn-light" onclick="exportTowerKml()">📍 Tower KML</button>
+        <button class="btn-light" onclick="exportInteractiveHtmlMap()">🗺️ HTML Map</button>
       </div>
     </div>
 

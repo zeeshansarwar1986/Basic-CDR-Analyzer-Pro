@@ -118,6 +118,32 @@ class TowerIntelligenceEngineTest {
         } finally {
             tmp.delete()
         }
+
+        // Offline KML export check
+        val tmpKml = File.createTempFile("tower_map_", ".kml")
+        try {
+            TowerReportGenerator.exportKml("Case Alpha", dash, tmpKml)
+            val kml = tmpKml.readText(Charsets.UTF_8)
+            assertTrue(kml.contains("<kml"))
+            assertTrue(kml.contains("<Placemark>"))
+            assertTrue(kml.contains("70.956185,30.50725,0"))
+            assertTrue(kml.contains("NOT exact GPS"))
+        } finally {
+            tmpKml.delete()
+        }
+
+        // Offline self-contained Interactive HTML Map export check
+        val tmpHtml = File.createTempFile("tower_map_", ".html")
+        try {
+            TowerReportGenerator.exportInteractiveHtmlMap("Case Alpha", dash, tmpHtml)
+            val html = tmpHtml.readText(Charsets.UTF_8)
+            assertTrue(html.contains("<!DOCTYPE html>"))
+            assertTrue(html.contains("204B301"))
+            assertTrue(html.contains("Tower Location Not Available"))
+            assertTrue(html.contains("NOT exact GPS"))
+        } finally {
+            tmpHtml.delete()
+        }
     }
 
     @Test

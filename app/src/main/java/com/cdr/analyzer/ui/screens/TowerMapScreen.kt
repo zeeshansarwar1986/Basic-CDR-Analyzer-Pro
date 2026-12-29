@@ -104,7 +104,9 @@ fun TowerMapScreen(
     onExportTowerDbCsv: () -> Unit = {},
     onRefresh: () -> Unit,
     onExportPdf: () -> Unit,
-    onExportExcel: () -> Unit
+    onExportExcel: () -> Unit,
+    onExportKml: () -> Unit = {},
+    onExportHtmlMap: () -> Unit = {}
 ) {
     var provider by remember { mutableStateOf(TowerMapProviderType.OFFLINE_CANVAS) }
     var mapStyle by remember { mutableStateOf(MapViewStyle.STANDARD) }
@@ -601,16 +603,30 @@ fun TowerMapScreen(
 
             // Export Tower Analysis Reports
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onExportPdf, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
-                        Icon(Icons.Default.Description, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Tower PDF")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onExportPdf, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                            Icon(Icons.Default.Description, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Tower PDF")
+                        }
+                        OutlinedButton(onClick = onExportExcel, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                            Icon(Icons.Default.TableChart, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Tower Excel")
+                        }
                     }
-                    OutlinedButton(onClick = onExportExcel, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
-                        Icon(Icons.Default.TableChart, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Tower Excel")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onExportKml, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                            Icon(Icons.Default.CellTower, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Tower KML")
+                        }
+                        OutlinedButton(onClick = onExportHtmlMap, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                            Icon(Icons.Default.Layers, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("HTML Map")
+                        }
                     }
                 }
                 Spacer(Modifier.height(18.dp))

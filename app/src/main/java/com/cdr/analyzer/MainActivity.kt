@@ -319,7 +319,9 @@ class MainActivity : ComponentActivity() {
                                 onExportTowerDbCsv = viewModel::exportTowerReferenceCsv,
                                 onRefresh = viewModel::refreshTowerDashboard,
                                 onExportPdf = viewModel::exportTowerPdf,
-                                onExportExcel = viewModel::exportTowerExcel
+                                onExportExcel = viewModel::exportTowerExcel,
+                                onExportKml = viewModel::exportTowerKml,
+                                onExportHtmlMap = viewModel::exportTowerHtmlMap
                             )
                         }
 
