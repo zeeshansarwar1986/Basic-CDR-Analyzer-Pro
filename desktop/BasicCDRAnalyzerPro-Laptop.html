@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Basic CDR Analyzer Pro v2.0.0 — Laptop Desktop Edition</title>
+<link rel="stylesheet" href="./leaflet/leaflet.css" />
+<script src="./leaflet/leaflet.js"></script>
 <style>
   :root {
     --emerald: #047857;
@@ -484,7 +486,7 @@ const UI = {
   contactQuery: "",
   selectedTowerKey: null,
   mapStyle: "STANDARD",
-  provider: "OFFLINE",
+  provider: "LEAFLET",
   zoom: 1,
   panX: 0,
   panY: 0,
@@ -1393,8 +1395,80 @@ function printPdfReport() {
 }
 
 /* ============================================================
-   9. INTERACTIVE MAP CANVAS (PAN, ZOOM, CLUSTER, TAP)
+   9. INTERACTIVE MAP (FREE LEAFLET + OFFLINE CANVAS FALLBACK)
    ============================================================ */
+const _leafletMaps = {};
+function destroyLeafletMap(containerId) {
+  if (_leafletMaps[containerId]) {
+    try { _leafletMaps[containerId].remove(); } catch {}
+    delete _leafletMaps[containerId];
+  }
+}
+function renderLeafletMap(containerId, td, isFull = false) {
+  const el = document.getElementById(containerId);
+  if (!el || typeof L === "undefined" || !td.mapped.length) return false;
+  destroyLeafletMap(containerId);
+
+  const map = L.map(containerId, { zoomControl: true, preferCanvas: true });
+  _leafletMaps[containerId] = map;
+
+  const isSat = UI.mapStyle === "SATELLITE";
+  const tileUrl = isSat
+    ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const attrib = isSat
+    ? "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics"
+    : "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors";
+  L.tileLayer(tileUrl, { maxZoom: 19, attribution: attrib }).addTo(map);
+
+  const bounds = [];
+  td.mapped.forEach(t => {
+    bounds.push([t.lat, t.lon]);
+    const isSel = t.compositeKey === UI.selectedTowerKey;
+    const col = t.status === "VERIFIED" ? "#047857" : "#d97706";
+    // Approximate sector coverage halo (NOT exact GPS!)
+    L.circle([t.lat, t.lon], {
+      radius: isSel ? 260 : 180,
+      color: col,
+      weight: isSel ? 2 : 1,
+      fillColor: col,
+      fillOpacity: isSel ? 0.24 : 0.12
+    }).addTo(map);
+
+    const marker = L.circleMarker([t.lat, t.lon], {
+      radius: Math.min(14, (isSel ? 9 : 6) + Math.min(5, Math.floor(t.total / 5))),
+      color: "#ffffff",
+      weight: 2,
+      fillColor: col,
+      fillOpacity: 0.95
+    }).addTo(map);
+
+    const popupHtml = `<div style="font-size:12px;line-height:1.45;min-width:190px">
+      <b style="color:#064e3b">Cell ${escXml(t.cellId)}</b> (${escXml(t.status)})<br/>
+      MCC/MNC: ${escXml(t.mcc||"-")}/${escXml(t.mnc||"-")} • LAC: ${escXml(t.lac||"-")} • TAC: ${escXml(t.tac||"-")}<br/>
+      Operator: <b>${escXml(t.operatorName||"Unknown")}</b> • Tech: <b>${escXml(t.tech||"Unknown")}</b><br/>
+      Coords: ${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}<br/>
+      Records: <b>${t.total}</b> (In:${t.inc}, Out:${t.out}, SMS:${t.sms})<br/>
+      <span style="color:#b45309;font-size:10px">Approximate tower sector — NOT exact GPS</span>
+    </div>`;
+    marker.bindPopup(popupHtml);
+    marker.on("click", () => {
+      UI.selectedTowerKey = t.compositeKey;
+      if (isFull) openFullScreenMap();
+      else {
+        const det = document.getElementById("selectedTowerPanel");
+        if (det) render();
+      }
+    });
+    if (isSel) marker.openPopup();
+  });
+
+  if (bounds.length === 1) map.setView(bounds[0], 14);
+  else map.fitBounds(bounds, { padding: [36, 36] });
+  setTimeout(() => map.invalidateSize(), 60);
+  return true;
+}
+
 function drawTowerCanvas(canvasId, td) {
   const canvas = document.getElementById(canvasId);
   if (!canvas || !td.mapped.length) return;
@@ -1686,22 +1760,26 @@ async function handleTowerRefImport(file) {
 function openFullScreenMap() {
   const td = buildTowerDashboard();
   const sel = td.allTowers.find(t=>t.compositeKey===UI.selectedTowerKey) || td.mapped[0] || td.allTowers[0];
+  const useLeaflet = UI.provider === "LEAFLET" && typeof L !== "undefined";
   openModal(`
     <div class="row-between">
-      <b>📡 Full-Screen Tower Map (${td.mapped.length} mapped)</b>
+      <b>📡 Full-Screen Tower Map (${td.mapped.length} mapped • ${useLeaflet ? "Leaflet Free Map" : "Offline Canvas"})</b>
       <div class="row">
         <button class="chip ${UI.mapStyle==='SATELLITE'?'active':''}" onclick="UI.mapStyle=UI.mapStyle==='STANDARD'?'SATELLITE':'STANDARD';openFullScreenMap()">🛰️ ${UI.mapStyle}</button>
-        <button class="btn-outline" onclick="closeModal();render()">Exit Full Screen</button>
+        <button class="btn-outline" onclick="destroyLeafletMap('fullLeafletMap');closeModal();render()">Exit Full Screen</button>
       </div>
     </div>
-    <div class="map-wrap ${UI.mapStyle==='SATELLITE'?'sat':''}" style="flex:1;height:auto;min-height:420px">
-      <canvas id="fullTowerCanvas"></canvas>
-      <div class="map-ctrls">
-        <button onclick="UI.zoom=Math.min(5,UI.zoom*1.25);openFullScreenMap()">+</button>
-        <button onclick="UI.zoom=Math.max(0.8,UI.zoom/1.25);openFullScreenMap()">−</button>
-        <button onclick="UI.zoom=1;UI.panX=0;UI.panY=0;openFullScreenMap()">⌖</button>
-      </div>
-    </div>
+    ${useLeaflet
+      ? `<div id="fullLeafletMap" class="map-wrap" style="flex:1;height:auto;min-height:420px;z-index:1"></div>`
+      : `<div class="map-wrap ${UI.mapStyle==='SATELLITE'?'sat':''}" style="flex:1;height:auto;min-height:420px">
+          <canvas id="fullTowerCanvas"></canvas>
+          <div class="map-ctrls">
+            <button onclick="UI.zoom=Math.min(5,UI.zoom*1.25);openFullScreenMap()">+</button>
+            <button onclick="UI.zoom=Math.max(0.8,UI.zoom/1.25);openFullScreenMap()">−</button>
+            <button onclick="UI.zoom=1;UI.panX=0;UI.panY=0;openFullScreenMap()">⌖</button>
+          </div>
+        </div>`
+    }
     ${sel ? `<div class="card" style="padding:12px">
       <div class="row-between"><b>Cell ${escXml(sel.cellId)} • ${escXml(sel.operatorName)}</b><span class="badge ${sel.status==='VERIFIED'?'b-ok':sel.status==='UNVERIFIED'?'b-warn':'b-bad'}">${sel.status}</span></div>
       <div class="mono muted">MCC/MNC: ${sel.mcc||"-"}/${sel.mnc||"-"} • LAC: ${sel.lac||"-"} • TAC: ${sel.tac||"-"} • ${sel.tech}</div>
@@ -1709,7 +1787,10 @@ function openFullScreenMap() {
       <div class="muted">Records: <b>${sel.total}</b> • In: ${sel.inc} • Out: ${sel.out} • SMS: ${sel.sms} • Dur: ${formatDur(sel.dur)}</div>
     </div>` : ""}
   `, true);
-  setTimeout(() => drawTowerCanvas("fullTowerCanvas", td), 30);
+  setTimeout(() => {
+    if (useLeaflet) renderLeafletMap("fullLeafletMap", td, true);
+    else drawTowerCanvas("fullTowerCanvas", td);
+  }, 40);
 }
 
 /* ============================================================
@@ -1991,30 +2072,33 @@ function renderTowers() {
     <div class="row-between mb-10">
       <div class="chip-row">
         <button class="chip ${UI.mapStyle==='SATELLITE'?'active':''}" onclick="UI.mapStyle=UI.mapStyle==='STANDARD'?'SATELLITE':'STANDARD';render()">🛰️ ${UI.mapStyle}</button>
-        ${["OFFLINE","OSM","GOOGLE"].map(p=>`<button class="chip ${UI.provider===p?'active':''}" onclick="UI.provider='${p}';render()">${p}</button>`).join("")}
+        ${["LEAFLET","OFFLINE"].map(p=>`<button class="chip ${UI.provider===p?'active':''}" onclick="UI.provider='${p}';render()">${p==='LEAFLET'?'🗺️ LEAFLET (OSM/Sat)':'📴 OFFLINE'}</button>`).join("")}
         ${f.phone ? `<span class="badge b-ok">Phone: ${escXml(f.phone)} <a href="#" onclick="UI.towerFilter.phone='';render();return false" style="color:#064e3b;margin-left:4px">✕</a></span>` : ""}
       </div>
       <button class="btn-outline" onclick="openFullScreenMap()">⛶ Full Screen Map</button>
     </div>
-    ${UI.provider!=="OFFLINE" ? `<p class="muted mb-10">Provider abstraction active: using free offline canvas fallback (no paid API key required).</p>` : ""}
+    ${UI.provider==="LEAFLET" ? `<p class="muted mb-10">Free <b>Leaflet 1.9.4</b> map active — loads free OpenStreetMap (Standard) or Esri World Imagery (Satellite) tiles with no API key. Switch to <b>OFFLINE</b> anytime without internet.</p>` : ""}
 
     <div class="grid-map">
       <div class="card">
-        <h3>Interactive Tower Map (${UI.provider})</h3>
-        ${td.mapped.length ? `
-          <div class="map-wrap ${UI.mapStyle==='SATELLITE'?'sat':''}">
-            <canvas id="towerCanvas"></canvas>
-            <div class="map-ctrls">
-              <button onclick="UI.zoom=Math.min(5,UI.zoom*1.25);drawTowerCanvas('towerCanvas', buildTowerDashboard())">+</button>
-              <button onclick="UI.zoom=Math.max(0.8,UI.zoom/1.25);drawTowerCanvas('towerCanvas', buildTowerDashboard())">−</button>
-              <button onclick="UI.zoom=1;UI.panX=0;UI.panY=0;drawTowerCanvas('towerCanvas', buildTowerDashboard())">⌖</button>
-            </div>
-          </div>
-          <p class="muted" style="margin-top:6px">Drag to pan • Scroll or +/− to zoom • Click marker/cluster • Green = Verified, Amber = Unverified • Discrete events only.</p>
-        ` : `<div style="height:260px;display:flex;align-items:center;justify-content:center;background:var(--mint-soft);border-radius:14px;padding:18px;text-align:center"><div><b>Tower Location Not Available</b><p class="muted" style="margin-top:4px">Import verified tower reference coordinates via <b>Tower DB Mgr</b> or import CDR files with Lat/Lon columns.</p></div></div>`}
+        <h3>Interactive Tower Map (${UI.provider === "LEAFLET" ? "Leaflet • " + UI.mapStyle : "Offline Canvas"})</h3>
+        ${td.mapped.length ? (
+          (UI.provider === "LEAFLET" && typeof L !== "undefined")
+            ? `<div id="leafletMap" class="map-wrap" style="z-index:1"></div>
+               <p class="muted" style="margin-top:6px">Scroll/pinch to zoom • Drag to pan • Click marker for popup & details • Green = Verified, Amber = Unverified • Discrete events only.</p>`
+            : `<div class="map-wrap ${UI.mapStyle==='SATELLITE'?'sat':''}">
+                <canvas id="towerCanvas"></canvas>
+                <div class="map-ctrls">
+                  <button onclick="UI.zoom=Math.min(5,UI.zoom*1.25);drawTowerCanvas('towerCanvas', buildTowerDashboard())">+</button>
+                  <button onclick="UI.zoom=Math.max(0.8,UI.zoom/1.25);drawTowerCanvas('towerCanvas', buildTowerDashboard())">−</button>
+                  <button onclick="UI.zoom=1;UI.panX=0;UI.panY=0;drawTowerCanvas('towerCanvas', buildTowerDashboard())">⌖</button>
+                </div>
+              </div>
+              <p class="muted" style="margin-top:6px">Drag to pan • Scroll or +/− to zoom • Click marker/cluster • Green = Verified, Amber = Unverified • Discrete events only.</p>`
+        ) : `<div style="height:260px;display:flex;align-items:center;justify-content:center;background:var(--mint-soft);border-radius:14px;padding:18px;text-align:center"><div><b>Tower Location Not Available</b><p class="muted" style="margin-top:4px">Import verified tower reference coordinates via <b>Tower DB Mgr</b> or import CDR files with Lat/Lon columns.</p></div></div>`}
       </div>
 
-      <div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div class="card" id="selectedTowerPanel" style="display:flex;flex-direction:column;gap:8px">
         ${sel ? `
           <div class="row-between"><h3 style="margin:0">Cell ${escXml(sel.cellId)}</h3><span class="badge ${sel.status==='VERIFIED'?'b-ok':sel.status==='UNVERIFIED'?'b-warn':'b-bad'}">${sel.status}</span></div>
           <div class="mono muted">MCC/MNC: ${sel.mcc||"-"}/${sel.mnc||"-"} • LAC: ${sel.lac||"-"} • TAC: ${sel.tac||"-"}</div>
@@ -2146,12 +2230,20 @@ function render() {
   const cs = document.getElementById("caseSelect");
   if (cs) cs.innerHTML = DB.cases.map(c=>`<option value="${escXml(c.id)}" ${c.id===DB.activeCaseId?"selected":""}>${escXml(c.name)}</option>`).join("");
   const main = document.getElementById("mainArea");
-  if (UI.tab === "home") main.innerHTML = renderHome();
-  else if (UI.tab === "import") main.innerHTML = renderImport();
-  else if (UI.tab === "intel") main.innerHTML = renderIntel();
+  if (UI.tab === "home") { destroyLeafletMap("leafletMap"); main.innerHTML = renderHome(); }
+  else if (UI.tab === "import") { destroyLeafletMap("leafletMap"); main.innerHTML = renderImport(); }
+  else if (UI.tab === "intel") { destroyLeafletMap("leafletMap"); main.innerHTML = renderIntel(); }
   else {
+    destroyLeafletMap("leafletMap");
     main.innerHTML = renderTowers();
-    setTimeout(() => drawTowerCanvas("towerCanvas", buildTowerDashboard()), 20);
+    setTimeout(() => {
+      const td = buildTowerDashboard();
+      if (UI.provider === "LEAFLET" && typeof L !== "undefined") {
+        renderLeafletMap("leafletMap", td, false);
+      } else {
+        drawTowerCanvas("towerCanvas", td);
+      }
+    }, 30);
   }
 }
 
