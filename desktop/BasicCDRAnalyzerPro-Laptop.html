@@ -1413,13 +1413,49 @@ function renderLeafletMap(containerId, td, isFull = false) {
   _leafletMaps[containerId] = map;
 
   const isSat = UI.mapStyle === "SATELLITE";
-  const tileUrl = isSat
-    ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-    : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-  const attrib = isSat
-    ? "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics"
-    : "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors";
-  L.tileLayer(tileUrl, { maxZoom: 19, attribution: attrib }).addTo(map);
+
+  // 1. Esri World Street Map (reliable on file://, crisp city/town/area/road names)
+  const streetLayer = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Tiles &copy; Esri &mdash; World Street Map" }
+  );
+
+  // 2. OpenStreetMap Detailed (alternative free street layer)
+  const osmLayer = L.tileLayer(
+    "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
+  );
+
+  // 3. Satellite Imagery + City/Area Boundaries & Places + Roads labels overlay
+  const satImagery = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Tiles &copy; Esri &mdash; World Imagery" }
+  );
+  const satLabels = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Labels &copy; Esri" }
+  );
+  const satRoads = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, opacity: 0.85 }
+  );
+  const satWithLabels = L.layerGroup([satImagery, satRoads, satLabels]);
+
+  if (isSat) {
+    satWithLabels.addTo(map);
+  } else {
+    streetLayer.addTo(map);
+  }
+
+  L.control.layers(
+    {
+      "Street Map (City/Area Names)": streetLayer,
+      "Satellite + Labels": satWithLabels,
+      "OpenStreetMap (Detailed)": osmLayer
+    },
+    null,
+    { position: "topright", collapsed: true }
+  ).addTo(map);
 
   const bounds = [];
   td.mapped.forEach(t => {
@@ -1443,8 +1479,10 @@ function renderLeafletMap(containerId, td, isFull = false) {
       fillOpacity: 0.95
     }).addTo(map);
 
-    const popupHtml = `<div style="font-size:12px;line-height:1.45;min-width:190px">
+    const siteLine = t.locationName ? `Area/Site: <b>${escXml(t.locationName)}</b><br/>` : "";
+    const popupHtml = `<div style="font-size:12px;line-height:1.45;min-width:195px">
       <b style="color:#064e3b">Cell ${escXml(t.cellId)}</b> (${escXml(t.status)})<br/>
+      ${siteLine}
       MCC/MNC: ${escXml(t.mcc||"-")}/${escXml(t.mnc||"-")} • LAC: ${escXml(t.lac||"-")} • TAC: ${escXml(t.tac||"-")}<br/>
       Operator: <b>${escXml(t.operatorName||"Unknown")}</b> • Tech: <b>${escXml(t.tech||"Unknown")}</b><br/>
       Coords: ${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}<br/>
@@ -1452,6 +1490,9 @@ function renderLeafletMap(containerId, td, isFull = false) {
       <span style="color:#b45309;font-size:10px">Approximate tower sector — NOT exact GPS</span>
     </div>`;
     marker.bindPopup(popupHtml);
+    if (t.locationName) {
+      marker.bindTooltip(escXml(t.locationName), { direction: "top", offset: [0, -8] });
+    }
     marker.on("click", () => {
       UI.selectedTowerKey = t.compositeKey;
       if (isFull) openFullScreenMap();
