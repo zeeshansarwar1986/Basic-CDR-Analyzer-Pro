@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Basic CDR Analyzer Pro v2.0.0 — Laptop Desktop Edition</title>
+<style>
+  :root {
+    --emerald: #047857;
+    --deep-green: #064e3b;
+    --bright-emerald: #10b981;
+    --mint: #d1fae5;
+    --mint-soft: #ecfdf5;
+    --bg: #f3faf6;
+    --surface: #ffffff;
+    --text: #0f241c;
+    --muted: #4b6359;
+    --border: #d5e8de;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --scale: 1;
+    --sidebar-w: 248px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", Arial, sans-serif; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-size: calc(14px * var(--scale)); }
+  .app-shell { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: linear-gradient(180deg, var(--deep-green) 0%, #053e2f 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 4px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--bright-emerald), var(--emerald));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    flex-shrink: 0;
+  }
+  .brand h1 { font-size: calc(14.5px * var(--scale)); font-weight: 800; line-height: 1.2; }
+  .brand small { color: var(--mint); font-size: calc(10.5px * var(--scale)); display: block; }
+  .nav-list { display: flex; flex-direction: column; gap: 6px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 11px 12px; border-radius: 12px;
+    background: transparent; border: none; color: #d1fae5;
+    font-size: calc(13px * var(--scale)); font-weight: 600;
+    cursor: pointer; text-align: left; transition: background .15s, color .15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .nav-btn.active { background: #fff; color: var(--deep-green); font-weight: 800; }
+  .sidebar-box {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: calc(11px * var(--scale));
+  }
+  .sidebar-box label { display: block; color: var(--mint); font-weight: 700; margin-bottom: 5px; }
+  .sidebar-select {
+    width: 100%; padding: 6px 8px; border-radius: 8px;
+    border: none; background: #fff; color: var(--deep-green); font-weight: 700; font-size: 12px;
+  }
+  .scale-row { display: flex; gap: 4px; }
+  .scale-btn {
+    flex: 1; padding: 5px 2px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.28);
+    background: transparent; color: #ecfdf5; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .scale-btn.active { background: var(--bright-emerald); color: #064e3b; border-color: var(--bright-emerald); }
+  .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 7px; }
+  .offline-pill {
+    text-align: center; background: rgba(16,185,129,0.2); color: #a7f3d0;
+    border-radius: 999px; padding: 5px 8px; font-size: 11px; font-weight: 700;
+  }
+
+  /* Main Area */
+  .main { flex: 1; padding: 20px 24px 36px; overflow-x: hidden; max-width: 1480px; }
+  .hero {
+    background: linear-gradient(125deg, var(--bright-emerald), var(--emerald), var(--deep-green));
+    color: #fff; border-radius: 20px; padding: 20px 24px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    margin-bottom: 16px; flex-wrap: wrap;
+    box-shadow: 0 8px 22px rgba(4,120,87,0.18);
+  }
+  .hero h2 { font-size: calc(22px * var(--scale)); font-weight: 800; }
+  .hero p { color: var(--mint); font-size: calc(12.5px * var(--scale)); margin-top: 2px; }
+  .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .card {
+    background: var(--surface); border-radius: 16px; padding: 16px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(6,78,59,0.05);
+  }
+  .card h3 { color: var(--deep-green); font-size: calc(15px * var(--scale)); margin-bottom: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .grid-map { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 980px) {
+    .app-shell { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; }
+    .nav-list { flex-direction: row; flex-wrap: wrap; }
+    .nav-btn { width: auto; flex: 1; justify-content: center; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3, .grid-2, .grid-map { grid-template-columns: 1fr; }
+  }
+
+  .kpi {
+    background: var(--surface); border-radius: 16px; padding: 14px 16px;
+    border: 1px solid var(--border); border-left: 5px solid var(--emerald);
+  }
+  .kpi b { display: block; font-size: calc(24px * var(--scale)); color: var(--deep-green); }
+  .kpi span { font-size: calc(11.5px * var(--scale)); color: var(--muted); font-weight: 600; }
+  .kpi.warn { border-left-color: #d97706; } .kpi.warn b { color: var(--warn); }
+  .kpi.good { border-left-color: #10b981; }
+
+  .tile {
+    background: var(--surface); border: 1.5px solid #d1fae5; border-radius: 16px;
+    padding: 15px; cursor: pointer; transition: all .15s;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .tile:hover { border-color: var(--emerald); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(4,120,87,0.1); }
+  .tile .ico { font-size: 26px; }
+  .tile b { color: var(--deep-green); font-size: calc(14px * var(--scale)); }
+  .tile small { color: var(--muted); font-size: calc(11.5px * var(--scale)); }
+
+  .btn {
+    background: var(--emerald); color: #fff; border: none; border-radius: 10px;
+    padding: 9px 14px; font-size: calc(12.5px * var(--scale)); font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+  }
+  .btn:hover { background: var(--deep-green); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-light {
+    background: #fff; color: var(--deep-green); border: 1.5px solid #fff; border-radius: 10px;
+    padding: 8px 13px; font-size: calc(12px * var(--scale)); font-weight: 700; cursor: pointer;
+  }
+  .btn-outline {
+    background: #fff; color: var(--emerald); border: 1.5px solid var(--emerald); border-radius: 10px;
+    padding: 8px 13px; font-size: calc(12px * var(--scale)); font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+  }
+  .btn-outline:hover { background: var(--mint-soft); }
+  .btn-danger {
+    background: transparent; color: #fecaca; border: 1px solid rgba(254,202,202,0.5); border-radius: 10px;
+    padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; width: 100%;
+  }
+  .btn-danger:hover { background: rgba(185,28,28,0.35); color: #fff; }
+  .btn-danger-solid { background: var(--danger); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; }
+
+  .warn-banner {
+    background: var(--warn-bg); border: 1px solid #fde68a; color: var(--warn);
+    border-radius: 12px; padding: 10px 14px; font-size: calc(12px * var(--scale)); font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    padding: 5px 11px; border-radius: 999px; border: 1px solid #b7e4c7;
+    background: #fff; color: var(--deep-green); font-size: calc(11.5px * var(--scale));
+    font-weight: 600; cursor: pointer;
+  }
+  .chip.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+  .badge { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; display: inline-block; }
+  .b-ok { background: #d1fae5; color: #065f46; }
+  .b-warn { background: #fef3c7; color: #92400e; }
+  .b-bad { background: #fee2e2; color: #991b1b; }
+
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dropzone {
+    border: 2.5px dashed var(--bright-emerald); border-radius: 16px;
+    background: var(--mint-soft); padding: 28px 18px; text-align: center;
+    cursor: pointer; transition: background .15s;
+  }
+  .dropzone:hover, .dropzone.drag { background: var(--mint); }
+  .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--scale)); }
+  th { background: var(--mint-soft); color: var(--deep-green); padding: 8px 10px; text-align: left; position: sticky; top: 0; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 10px; border-bottom: 1px solid #edf5f0; }
+  tr.hl { background: var(--mint); }
+  tr:hover { background: #f0fdf4; cursor: pointer; }
+  input[type="text"], input[type="date"], textarea, select {
+    padding: 7px 10px; border-radius: 9px; border: 1px solid #b7e4c7;
+    font-size: calc(12.5px * var(--scale)); background: #fff; color: var(--text);
+  }
+  textarea { width: 100%; min-height: 85px; resize: vertical; }
+
+  /* Map Canvas */
+  .map-wrap {
+    position: relative; height: 420px; border-radius: 14px; overflow: hidden;
+    background: #eaf7f0; border: 1px solid #b7e4c7; user-select: none;
+  }
+  .map-wrap.sat { background: #0d2b22; border-color: #065f46; }
+  .map-wrap canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  .map-wrap canvas:active { cursor: grabbing; }
+  .map-ctrls {
+    position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .map-ctrls button {
+    width: 34px; height: 34px; border-radius: 9px; border: 1px solid #b7e4c7;
+    background: rgba(255,255,255,0.95); color: var(--deep-green); font-weight: 800;
+    font-size: 15px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+
+  /* Bars */
+  .bar-stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #e5e7eb; }
+  .hour-bars { display: flex; align-items: flex-end; gap: 3px; height: 68px; padding-top: 6px; }
+  .hour-bars div { flex: 1; border-radius: 3px 3px 0 0; min-height: 3px; position: relative; }
+
+  /* Network SVG */
+  .graph-svg { width: 100%; height: 340px; background: #f8fcf9; border-radius: 14px; border: 1px solid #d1fae5; }
+
+  /* Activation Gate */
+  .gate {
+    position: fixed; inset: 0; z-index: 100;
+    background: linear-gradient(135deg, var(--deep-green), var(--emerald), #065f46);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .gate-card {
+    background: #fff; border-radius: 24px; max-width: 480px; width: 100%;
+    padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .device-id-box {
+    background: var(--mint-soft); border: 1.5px solid var(--emerald); border-radius: 12px;
+    padding: 12px; font-family: monospace; font-size: 17px; font-weight: 800;
+    color: var(--deep-green); text-align: center; letter-spacing: 1px;
+  }
+
+  /* Modal */
+  .modal-back {
+    position: fixed; inset: 0; background: rgba(15,36,28,0.62); z-index: 80;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-back.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 20px; width: 100%; max-width: 780px;
+    max-height: 92vh; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal.fullscreen { max-width: 96vw; width: 96vw; height: 92vh; max-height: 92vh; }
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 120;
+    background: var(--deep-green); color: #fff; padding: 11px 18px; border-radius: 12px;
+    font-weight: 700; font-size: 13px; box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+    display: none;
+  }
+  .toast.show { display: block; }
+  .mono { font-family: monospace; }
+  .muted { color: var(--muted); font-size: calc(11.5px * var(--scale)); }
+  .mb-10 { margin-bottom: 10px; } .mb-14 { margin-bottom: 14px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ONE-TIME OFFLINE ACTIVATION GATE -->
+<div id="activationGate" class="gate hidden">
+  <div class="gate-card">
+    <div style="text-align:center">
+      <div style="width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,#10b981,#047857);display:inline-flex;align-items:center;justify-content:center;font-size:28px;color:#fff;margin-bottom:8px">🛡️</div>
+      <h2 style="color:#064e3b">Basic CDR Analyzer Pro</h2>
+      <p class="muted">Laptop Desktop Edition v2.0.0 — One-Time Offline Activation</p>
+    </div>
+    <div>
+      <label class="muted" style="font-weight:700">Your Laptop Device ID (اس لیپ ٹاپ کی ڈیوائس آئی ڈی):</label>
+      <div class="device-id-box" id="gateDeviceId">CDR-0000-0000-0000</div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn-outline" style="flex:1" onclick="copyDeviceId()">📋 Copy Device ID</button>
+      </div>
+    </div>
+    <div>
+      <label class="muted" style="font-weight:700">Activation Key (KeyGen سے تیار کردہ کی درج کریں):</label>
+      <input type="text" id="gateKeyInput" placeholder="CDRPRO-XXXX-XXXX-XXXX" style="width:100%;font-family:monospace;font-weight:700;text-transform:uppercase;margin-top:4px" />
+      <div id="gateError" style="color:#b91c1c;font-size:12px;font-weight:600;margin-top:4px"></div>
+    </div>
+    <button class="btn" style="width:100%;padding:12px" onclick="tryActivate()">✅ Activate Laptop App</button>
+    <p class="muted" style="text-align:center;font-size:11px">اپنے موبائل پر موجود <b>CDRAnalyzerKeyGen</b> ایپ میں یہی Device ID ڈال کر کی حاصل کریں۔ ایک بار ایکٹیو ہونے کے بعد یہ ہمیشہ کے لیے محفوظ رہے گی۔</p>
+    <div style="border-top:1px solid #e2efe8;padding-top:8px;display:flex;justify-content:space-between;align-items:center">
+      <span class="muted" style="font-size:11px">Text Size:</span>
+      <div class="row">
+        <button class="chip" onclick="setScale('S',0.9)">S</button>
+        <button class="chip active" onclick="setScale('M',1)">M</button>
+        <button class="chip" onclick="setScale('L',1.12)">L</button>
+        <button class="chip" onclick="setScale('XL',1.24)">XL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN LAPTOP APP -->
+<div class="app-shell" id="appShell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">📡</div>
+      <div>
+        <h1>CDR Analyzer Pro</h1>
+        <small>Laptop Edition v2.0.0</small>
+      </div>
+    </div>
+
+    <div class="nav-list">
+      <button class="nav-btn active" data-tab="home" onclick="setTab('home')">🏠 Home Dashboard</button>
+      <button class="nav-btn" data-tab="import" onclick="setTab('import')">📥 Import CSV / Excel</button>
+      <button class="nav-btn" data-tab="intel" onclick="setTab('intel')">🕵️ Investigation Intel</button>
+      <button class="nav-btn" data-tab="towers" onclick="setTab('towers')">📡 Tower Intel Map</button>
+    </div>
+
+    <div class="sidebar-box">
+      <label>Active Case / فعال کیس</label>
+      <select id="caseSelect" class="sidebar-select" onchange="selectCase(this.value)"></select>
+      <div class="row" style="margin-top:6px">
+        <button class="scale-btn" onclick="createNewCase()">+ New Case</button>
+      </div>
+    </div>
+
+    <div class="sidebar-box">
+      <label>Text Size / فونٹ سائز</label>
+      <div class="scale-row" id="scaleRow">
+        <button class="scale-btn" data-s="S" onclick="setScale('S',0.9)">S</button>
+        <button class="scale-btn active" data-s="M" onclick="setScale('M',1)">M</button>
+        <button class="scale-btn" data-s="L" onclick="setScale('L',1.14)">L</button>
+        <button class="scale-btn" data-s="XL" onclick="setScale('XL',1.28)">XL</button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="offline-pill">🔒 100% Offline • Local Only</div>
+      <div id="licenseBadge" style="font-size:10.5px;color:#a7f3d0;text-align:center"></div>
+      <button class="btn-danger" onclick="openResetModal()">🗑️ Reset App Data</button>
+    </div>
+  </aside>
+
+  <main class="main" id="mainArea"></main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-back" id="modalBack" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. PURE-JS SHA-256 & HMAC-SHA256 (works even on file:// URLs!)
+   Exact parity with Android LicenseManager.kt & KeyGen app.
+   ============================================================ */
+const HMAC_SECRET = "BCPRO-ZSS-OFFLINE-HMAC-V1-2026-SECRET-KEY-98F4A2";
+const K256 = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+function rotr(n, x) { return (x >>> n) | (x << (32 - n)); }
+function sha256Bytes(bytes) {
+  const l = bytes.length;
+  const padLen = ((l + 9 + 63) & ~63);
+  const buf = new Uint8Array(padLen);
+  buf.set(bytes);
+  buf[l] = 0x80;
+  const bits = l * 8;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(padLen - 8, Math.floor(bits / 0x100000000), false);
+  dv.setUint32(padLen - 4, bits >>> 0, false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let i = 0; i < padLen; i += 64) {
+    for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+    for (let j = 16; j < 64; j++) {
+      const s0 = rotr(7,w[j-15]) ^ rotr(18,w[j-15]) ^ (w[j-15]>>>3);
+      const s1 = rotr(17,w[j-2]) ^ rotr(19,w[j-2]) ^ (w[j-2]>>>10);
+      w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let j = 0; j < 64; j++) {
+      const S1 = rotr(6,e)^rotr(11,e)^rotr(25,e);
+      const ch = (e&f)^((~e)&g);
+      const t1 = (h + S1 + ch + K256[j] + w[j]) >>> 0;
+      const S0 = rotr(2,a)^rotr(13,a)^rotr(22,a);
+      const maj = (a&b)^(a&c)^(b&c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  const out = new Uint8Array(32), odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i)=>odv.setUint32(i*4,v,false));
+  return out;
+}
+function utf8Bytes(s) { return new TextEncoder().encode(s); }
+function bytesToHex(b) { return Array.from(b).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase(); }
+function hmacSha256Hex(keyStr, msgStr) {
+  let kb = utf8Bytes(keyStr);
+  if (kb.length > 64) kb = sha256Bytes(kb);
+  const kPad = new Uint8Array(64); kPad.set(kb);
+  const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+  for (let i=0;i<64;i++) { ipad[i]=kPad[i]^0x36; opad[i]=kPad[i]^0x5c; }
+  const mb = utf8Bytes(msgStr);
+  const inner = new Uint8Array(64 + mb.length); inner.set(ipad); inner.set(mb,64);
+  const ih = sha256Bytes(inner);
+  const outer = new Uint8Array(96); outer.set(opad); outer.set(ih,64);
+  return bytesToHex(sha256Bytes(outer));
+}
+function computeDeviceId() {
+  let saved = localStorage.getItem("cdr_laptop_device_id");
+  if (saved) return saved;
+  const fp = [navigator.platform, navigator.hardwareConcurrency||4, screen.width+"x"+screen.height, navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone||"PK", Math.random().toString(36).slice(2)].join("|");
+  const hex = bytesToHex(sha256Bytes(utf8Bytes(fp)));
+  saved = `CDR-${hex.slice(0,4)}-${hex.slice(4,8)}-${hex.slice(8,12)}`;
+  localStorage.setItem("cdr_laptop_device_id", saved);
+  return saved;
+}
+function generateActivationKey(deviceId, tier) {
+  const cleanId = deviceId.trim().toUpperCase().replace(/\s+/g,"");
+  const cleanTier = tier === "STD" ? "STD" : "PRO";
+  const hex = hmacSha256Hex(HMAC_SECRET, `${cleanId}|${cleanTier}`);
+  const prefix = cleanTier === "STD" ? "CDRSTD" : "CDRPRO";
+  return `${prefix}-${hex.slice(0,4)}-${hex.slice(4,8)}-${hex.slice(8,12)}`;
+}
+function verifyActivationKey(deviceId, inputKey) {
+  const norm = (inputKey||"").trim().toUpperCase().replace(/\s+/g,"");
+  if (norm === generateActivationKey(deviceId,"PRO")) return "PRO";
+  if (norm === generateActivationKey(deviceId,"STD")) return "STD";
+  return null;
+}
+
+/* ============================================================
+   2. PERSISTENT STATE (localStorage)
+   ============================================================ */
+const STORE_KEY = "cdr_analyzer_laptop_v2_data";
+function defaultState() {
+  return {
+    cases: [{ id: "case_1", name: "Default Case", createdAt: Date.now(), findings: "" }],
+    activeCaseId: "case_1",
+    files: [],     // { id, caseId, fileName, operator, rowCount, qualityScore, importedAt, profileName }
+    records: [],   // normalized CDR records (originalRawRecord preserved!)
+    profiles: [],  // saved CSV format profiles
+    towerRefs: [], // { towerId, mcc, mnc, lac, tac, cellId, cgi, ecgi, eNodeBId, gNodeBId, lat, lon, operatorName, tech, locationName, source, status, lastUpdated }
+    towerSources: [], // { sourceName, providerType, isVerified, createdAt }
+    towerHistory: [], // { fileName, sourceName, totalRows, inserted, updated, skippedVerified, duplicates, invalid, importedAt }
+    fontScale: "M",
+    dupMode: "MARK_PROBABLE"
+  };
+}
+let DB = (() => {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+  } catch { return defaultState(); }
+})();
+function saveDB() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  catch (e) { toast("Storage nearly full — export reports regularly."); }
+}
+
+const UI = {
+  tab: "home",
+  intelMod: "CALL",
+  contactLimit: 20,
+  contactQuery: "",
+  selectedTowerKey: null,
+  mapStyle: "STANDARD",
+  provider: "OFFLINE",
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  timelineSelectedOnly: false,
+  towerFilter: {
+    phone: "", operator: "", mcc: "", mnc: "", lac: "", tac: "", cellId: "",
+    tech: "", status: "", dateFrom: "", dateTo: "", inc: true, out: true, sms: true
+  },
+  pendingImport: null // { fileName, headers, rows, delimiter, mapping, confidence, dateFmt, op }
+};
+
+/* ============================================================
+   3. PURE-JS CSV & REAL .XLSX PARSER (100% OFFLINE)
+   ============================================================ */
+function normHeader(h) {
+  return String(h||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+}
+function parseCsvLine(line, delim) {
+  const out = []; let cur = "", inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (ch === delim && !inQ) {
+      out.push(cur.trim()); cur = "";
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+function detectDelimiter(sample) {
+  const cands = [",",";","\t","|"];
+  let best = ",", bestScore = -1;
+  for (const d of cands) {
+    const s = (sample||"").split(d).length;
+    if (s > bestScore) { bestScore = s; best = d; }
+  }
+  return best;
+}
+function colLettersToIndex(ref) {
+  const m = String(ref||"").match(/^([A-Za-z]+)/);
+  if (!m) return -1;
+  let idx = 0;
+  for (const ch of m[1].toUpperCase()) idx = idx * 26 + (ch.charCodeAt(0) - 64);
+  return idx - 1;
+}
+async function readZipEntries(arrayBuffer) {
+  const u8 = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  const entries = {};
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("Invalid XLSX/ZIP archive");
+  const total = dv.getUint16(eocd + 10, true);
+  let pos = dv.getUint32(eocd + 16, true);
+  for (let e = 0; e < total; e++) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) break;
+    const method = dv.getUint16(pos + 10, true);
+    const compSize = dv.getUint32(pos + 20, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const lfhOff = dv.getUint32(pos + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(pos + 46, pos + 46 + nameLen));
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (!name.startsWith("xl/")) continue;
+    const lfhNameLen = dv.getUint16(lfhOff + 26, true);
+    const lfhExtraLen = dv.getUint16(lfhOff + 28, true);
+    const dataStart = lfhOff + 30 + lfhNameLen + lfhExtraLen;
+    const compData = u8.subarray(dataStart, dataStart + compSize);
+    if (method === 0) {
+      entries[name] = new TextDecoder("utf-8").decode(compData);
+    } else if (method === 8) {
+      if (typeof DecompressionStream === "undefined") {
+        throw new Error("Browser lacks DecompressionStream — save file as CSV or use Chrome/Edge.");
+      }
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compData);
+      writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      entries[name] = new TextDecoder("utf-8").decode(buf);
+    }
+  }
+  return entries;
+}
+async function parseXlsxFile(file) {
+  const entries = await readZipEntries(await file.arrayBuffer());
+  const sharedXml = entries["xl/sharedStrings.xml"];
+  const shared = [];
+  if (sharedXml) {
+    const doc = new DOMParser().parseFromString(sharedXml, "application/xml");
+    doc.querySelectorAll("si").forEach(si => {
+      let t = "";
+      si.querySelectorAll("t").forEach(n => t += n.textContent || "");
+      shared.push(t);
+    });
+  }
+  const sheetKey = entries["xl/worksheets/sheet1.xml"]
+    ? "xl/worksheets/sheet1.xml"
+    : Object.keys(entries).find(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k));
+  if (!sheetKey) throw new Error("No worksheet found in XLSX");
+  const sDoc = new DOMParser().parseFromString(entries[sheetKey], "application/xml");
+  const allRows = [];
+  sDoc.querySelectorAll("sheetData > row").forEach(rowEl => {
+    const cells = [];
+    rowEl.querySelectorAll("c").forEach(c => {
+      const idx = colLettersToIndex(c.getAttribute("r"));
+      const t = c.getAttribute("t");
+      let val = "";
+      if (t === "s") {
+        const v = c.querySelector("v");
+        val = v ? (shared[parseInt(v.textContent, 10)] || "") : "";
+      } else if (t === "inlineStr") {
+        const tn = c.querySelector("is > t");
+        val = tn ? (tn.textContent || "") : "";
+      } else {
+        const v = c.querySelector("v");
+        val = v ? (v.textContent || "") : "";
+      }
+      if (idx >= 0) {
+        while (cells.length <= idx) cells.push("");
+        cells[idx] = String(val).trim();
+      } else cells.push(String(val).trim());
+    });
+    if (cells.some(x => x !== "")) allRows.push(cells);
+  });
+  if (!allRows.length) return { headers: [], rows: [], delimiter: "," };
+  return { headers: allRows[0], rows: allRows.slice(1), delimiter: "," };
+}
+async function parseCdrOrTowerFile(file) {
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith(".xlsx")) return await parseXlsxFile(file);
+  const text = await file.text();
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (!lines.length) return { headers: [], rows: [], delimiter: "," };
+  const delim = detectDelimiter(lines[0]);
+  return {
+    headers: parseCsvLine(lines[0], delim),
+    rows: lines.slice(1).map(l => parseCsvLine(l, delim)),
+    delimiter: delim
+  };
+}
+
+/* ============================================================
+   4. AUTO COLUMN DETECTION ENGINE (ALL FIELDS INCL. TOWER IDs)
+   ============================================================ */
+const ALIASES = {
+  CALLING: ["call_org_num","a_party","a_number","aparty","anumber","calling","calling_number","calling_no","caller","source","src","msisdn","from","from_number"],
+  CALLED: ["call_dialed_num","b_number","b_party","bparty","bnumber","called","called_number","called_no","callee","dest","dst","to","to_number","dialed","dialled","other_party"],
+  DATE_TIME: ["start_time","datetime","date_time","timestamp","call_timestamp","call_datetime","event_time","strt_tm"],
+  DATE: ["date","call_date","event_date","start_date","dt"],
+  TIME: ["time","call_time","event_time_only","start_tm"],
+  DURATION: ["duration_seconds","duration_sec","duration","dur","call_duration","sec","secs","seconds","call_dur","bill_sec"],
+  EVENT_TYPE: ["direction","call_direction","event_type","call_type","type","dir","service","service_type","event","activity"],
+  IMEI: ["imei","imei_no","imei_number","device_id","handset_imei","a_imei"],
+  IMSI: ["imsi","imsi_no","imsi_number","sim_id","a_imsi"],
+  CELL_ID: ["cell_id","cellid","cid","cell","tower_id","cell_code","lac_cell","eci","nci"],
+  LAC: ["lac_id","lac","location_area","location_area_code"],
+  MCC: ["mcc","mobile_country_code"],
+  MNC: ["mnc","mobile_network_code"],
+  TAC: ["tac","tac_id","tracking_area","tracking_area_code"],
+  CGI: ["cgi","cell_global_id","cell_global_identity"],
+  ECGI: ["ecgi","eutran_cgi","e_utran_cgi"],
+  ENODEB_ID: ["enodeb_id","enodeb","enb_id","enb"],
+  GNODEB_ID: ["gnodeb_id","gnodeb","gnb_id","gnb"],
+  LOCATION: ["location","site_id","site","site_name","address","cell_address","tower_location","area","city","site_address"],
+  LAT: ["latitude","lat"],
+  LON: ["longitude","lon","lng","long"],
+  OPERATOR: ["operator","network","carrier","telco","provider"]
+};
+const SKIP_TOKENS = new Set(["network_volume","volume","end_date","end_time","cell_sector","sector","node_id","port","azimuth","ip","ip_address"]);
+
+function autoDetectColumns(headers) {
+  const norm = headers.map(normHeader);
+  const mapping = {};
+  const used = new Set();
+  // Exact pass
+  for (const [field, aliases] of Object.entries(ALIASES)) {
+    if ((field === "DATE" || field === "TIME") && mapping.DATE_TIME !== undefined) continue;
+    for (const a of aliases) {
+      const idx = norm.findIndex((h, i) => !used.has(i) && h === a);
+      if (idx >= 0) { mapping[field] = idx; used.add(idx); break; }
+    }
+  }
+  // Fuzzy pass
+  norm.forEach((h, i) => {
+    if (used.has(i) || !h || SKIP_TOKENS.has(h)) return;
+    for (const [field, aliases] of Object.entries(ALIASES)) {
+      if (mapping[field] !== undefined) continue;
+      if ((field === "DATE" || field === "TIME") && mapping.DATE_TIME !== undefined) continue;
+      if (aliases.some(a => a.length >= 4 && (h.includes(a) || a.includes(h)))) {
+        mapping[field] = i; used.add(i); break;
+      }
+    }
+  });
+  let conf = 0;
+  if (mapping.CALLING !== undefined) conf += 0.25;
+  if (mapping.CALLED !== undefined) conf += 0.25;
+  if (mapping.DATE_TIME !== undefined || mapping.DATE !== undefined) conf += 0.20;
+  if (mapping.DURATION !== undefined) conf += 0.15;
+  if (mapping.EVENT_TYPE !== undefined) conf += 0.10;
+  if (headers.length) conf += 0.05 * (used.size / headers.length);
+  return { mapping, confidence: Math.min(1, conf) };
+}
+
+function normalizePhone(raw) {
+  const s = String(raw||"").trim();
+  if (!s) return "";
+  if (/[a-zA-Z]{3,}/.test(s)) return s; // e.g., "internet" GPRS
+  return s.replace(/[^\d+]/g, "");
+}
+function parseDuration(raw) {
+  const s = String(raw||"").trim();
+  if (!s) return 0;
+  if (/^\d{1,2}:\d{2}:\d{2}$/.test(s)) {
+    const [h,m,sec] = s.split(":").map(Number); return h*3600 + m*60 + sec;
+  }
+  if (/^\d{1,2}:\d{2}$/.test(s)) {
+    const [m,sec] = s.split(":").map(Number); return m*60 + sec;
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : Math.max(0, Math.round(n));
+}
+function parseEventType(raw) {
+  const u = String(raw||"").toUpperCase();
+  if (!u) return "UNKNOWN";
+  if (u.includes("SMS") && (u.includes("IN") || u.includes("MT") || u.includes("TERM"))) return "SMS_IN";
+  if (u.includes("SMS")) return "SMS_OUT";
+  if (u.includes("MISS")) return "MISSED";
+  if (u.includes("DATA") || u.includes("GPRS")) return "DATA";
+  if (u.includes("IN") || u.includes("MT") || u.includes("TERM")) return "INCOMING";
+  if (u.includes("OUT") || u.includes("MO") || u.includes("ORIG")) return "OUTGOING";
+  return u;
+}
+function parseTimestamp(dateStr, timeStr) {
+  const full = [dateStr, timeStr].filter(Boolean).join(" ").trim();
+  if (!full) return null;
+  let d = new Date(full.replace(" ", "T"));
+  if (!isNaN(d.getTime())) return d.getTime();
+  // DD/MM/YYYY or MM/DD/YYYY
+  const m = full.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    let a = parseInt(m[1],10), b = parseInt(m[2],10), yr = parseInt(m[3],10);
+    const hh = parseInt(m[4]||"0",10), mm = parseInt(m[5]||"0",10), ss = parseInt(m[6]||"0",10);
+    const day = a > 12 ? a : b;
+    const mon = a > 12 ? b : a;
+    d = new Date(Date.UTC(yr, mon - 1, day, hh, mm, ss));
+    if (!isNaN(d.getTime())) return d.getTime();
+  }
+  return null;
+}
+
+/* ============================================================
+   5. COMMIT CDR IMPORT + DATA QUALITY + DUPLICATES
+   ============================================================ */
+function commitPendingImport() {
+  const p = UI.pendingImport;
+  if (!p) return;
+  const caseId = DB.activeCaseId;
+  const fileId = "f_" + Date.now();
+  const m = p.mapping;
+  const get = (row, k) => (m[k] !== undefined && row[m[k]] !== undefined) ? String(row[m[k]]).trim() : "";
+
+  let valid = 0, invalid = 0, warning = 0;
+  let mandOk = 0, dtOk = 0, phOk = 0, durOk = 0, evOk = 0;
+  const seenSig = new Set();
+  let dupCount = 0;
+  const newRecords = [];
+  p.rows.forEach((row, idx) => {
+    const calling = normalizePhone(get(row, "CALLING"));
+    const called = normalizePhone(get(row, "CALLED"));
+    const dtRaw = get(row, "DATE_TIME") || get(row, "DATE");
+    const tmRaw = get(row, "DATE_TIME") ? "" : get(row, "TIME");
+    const ts = parseTimestamp(dtRaw, tmRaw);
+    const dur = parseDuration(get(row, "DURATION"));
+    const ev = parseEventType(get(row, "EVENT_TYPE"));
+    const imei = get(row, "IMEI");
+    const imsi = get(row, "IMSI");
+    const cgi = get(row, "CGI");
+    const ecgi = get(row, "ECGI");
+    const cellId = get(row, "CELL_ID") || cgi || ecgi;
+    const lac = get(row, "LAC");
+    const tac = get(row, "TAC");
+    const mcc = get(row, "MCC");
+    const mnc = get(row, "MNC");
+    const eNodeBId = get(row, "ENODEB_ID");
+    const gNodeBId = get(row, "GNODEB_ID");
+    const location = get(row, "LOCATION");
+    const lat = parseFloat(get(row, "LAT"));
+    const lon = parseFloat(get(row, "LON"));
+    const okLatLon = !isNaN(lat) && !isNaN(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && !(lat === 0 && lon === 0);
+    const operatorName = get(row, "OPERATOR") || p.op || "";
+
+    const hasMand = Boolean(calling && called);
+    if (hasMand) mandOk++;
+    if (ts) dtOk++;
+    if (calling.length >= 4 && called.length >= 4) phOk++;
+    if (dur >= 0) durOk++;
+    if (ev !== "UNKNOWN") evOk++;
+
+    const sig = `${calling}|${called}|${ts||dtRaw}|${dur}|${ev}`;
+    const isDup = seenSig.has(sig);
+    if (isDup) dupCount++; else seenSig.add(sig);
+
+    let status = "VALID";
+    if (!hasMand) { status = "INVALID"; invalid++; }
+    else if (isDup) { status = "DUPLICATE"; warning++; }
+    else if (!ts || ev === "UNKNOWN") { status = "WARNING"; warning++; }
+    else valid++;
+
+    const rawObj = {};
+    p.headers.forEach((h, i) => { rawObj[h] = row[i] ?? ""; });
+
+    newRecords.push({
+      recordId: `${fileId}_${idx+2}`,
+      caseId, sourceFileId: fileId,
+      originalFilename: p.fileName,
+      originalRowNumber: idx + 2,
+      originalRawRecord: JSON.stringify(rawObj), // IMMUTABLE!
+      callingNumber: calling, calledNumber: called,
+      callTimestamp: ts, durationSeconds: dur, eventType: ev,
+      imei, imsi, cellId, lac, tac, mcc, mnc, cgi, ecgi, eNodeBId, gNodeBId,
+      location, latitude: okLatLon ? lat : null, longitude: okLatLon ? lon : null,
+      operatorName, validationStatus: status, isDuplicate: isDup
+    });
+  });
+
+  const n = Math.max(1, p.rows.length);
+  const qScore = Math.round(
+    (mandOk/n)*30 + (dtOk/n)*20 + (phOk/n)*20 + (durOk/n)*10 + (evOk/n)*10 + ((n - invalid)/n)*10
+  );
+
+  // Save Format Profile (Auto Format Memory)
+  const headerSig = p.headers.map(normHeader).join("|");
+  const existingProf = DB.profiles.find(pr => pr.headerSig === headerSig);
+  const profName = existingProf ? existingProf.name : `${p.op || "Custom"} Format (${p.headers.length} cols)`;
+  if (existingProf) {
+    existingProf.usageCount++;
+    existingProf.lastUsed = Date.now();
+  } else {
+    DB.profiles.push({ name: profName, headerSig, mapping: p.mapping, delimiter: p.delimiter, usageCount: 1, lastUsed: Date.now() });
+  }
+
+  DB.files.push({
+    id: fileId, caseId, fileName: p.fileName, operator: p.op || "Auto",
+    rowCount: newRecords.length, valid, invalid, warning, dupCount,
+    qualityScore: qScore, importedAt: Date.now(), profileName: profName
+  });
+  DB.records.push(...newRecords);
+  saveDB();
+  UI.pendingImport = null;
+  toast(`Imported ${newRecords.length} rows (Quality: ${qScore}%) ✅`);
+  render();
+}
+
+/* ============================================================
+   6. TOWER IDENTIFICATION & MATCHING ENGINE (COMPOSITE KEYS)
+   ============================================================ */
+const CGI_RE = /^(\d{3})[-:\/\s]?(\d{2,3})[-:\/\s]?(\d{1,6})[-:\/\s]?([0-9A-Fa-f]{1,12})$/;
+function isValidCoord(lat, lon) {
+  return lat != null && lon != null && !isNaN(lat) && !isNaN(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && !(lat === 0 && lon === 0);
+}
+function mayOverwrite(existingStatus, incomingVerified) {
+  return !(existingStatus === "VERIFIED" && !incomingVerified);
+}
+function extractTowerKey(r) {
+  let cell = (r.cellId || "").trim();
+  if (!cell || cell.toUpperCase() === "NA") return null;
+  let mcc = r.mcc || "", mnc = r.mnc || "", lac = r.lac || "", tac = r.tac || "";
+  let cgi = r.cgi || "", ecgi = r.ecgi || "";
+  const enb = r.eNodeBId || "", gnb = r.gNodeBId || "";
+
+  const m = (ecgi || cgi || cell).match(CGI_RE);
+  if (m) {
+    mcc = mcc || m[1]; mnc = mnc || m[2];
+    if (ecgi || tac) { tac = tac || m[3]; if (cell === ecgi || cell === cgi) cell = m[4]; ecgi = ecgi || `${mcc}-${mnc}-${tac}-${cell}`; }
+    else { lac = lac || m[3]; if (cell === cgi) cell = m[4]; cgi = cgi || `${mcc}-${mnc}-${lac}-${cell}`; }
+  }
+  if (!mcc && r.imsi && /^\d{5,}/.test(r.imsi)) {
+    mcc = r.imsi.slice(0,3); mnc = r.imsi.slice(3,5);
+  }
+  const locU = (r.location || "").toUpperCase();
+  const tech = gnb || locU.includes("5G") || locU.includes("NR") ? "5G"
+    : enb || ecgi || locU.includes("4G") || locU.includes("LTE") ? "4G"
+    : locU.includes("3G") || locU.includes("UMTS") ? "3G"
+    : locU.includes("2G") || locU.includes("GSM") ? "2G"
+    : /[A-Fa-f]/.test(cell) ? "4G" : "";
+  if (!tac && tech === "4G" && /^\d+$/.test(lac)) tac = lac;
+  if (!ecgi && tech === "4G" && mcc && mnc && tac) ecgi = `${mcc}-${mnc}-${tac}-${cell}`;
+  return { mcc, mnc, lac, tac, cellId: cell, cgi, ecgi, eNodeBId: enb, gNodeBId: gnb, operatorName: r.operatorName || "", tech };
+}
+function matchTowerRef(k) {
+  const refs = DB.towerRefs;
+  if (!refs.length) return null;
+  if (k.cgi) { const f = refs.find(x => x.cgi === k.cgi); if (f) return f; }
+  if (k.ecgi) { const f = refs.find(x => x.ecgi === k.ecgi); if (f) return f; }
+  if (k.mcc && k.mnc && k.lac) { const f = refs.find(x => x.mcc===k.mcc && x.mnc===k.mnc && x.lac===k.lac && x.cellId===k.cellId); if (f) return f; }
+  if (k.mcc && k.mnc && k.tac) { const f = refs.find(x => x.mcc===k.mcc && x.mnc===k.mnc && x.tac===k.tac && x.cellId===k.cellId); if (f) return f; }
+  if (k.lac) { const f = refs.find(x => x.lac===k.lac && x.cellId===k.cellId); if (f) return f; }
+  if (k.tac) { const f = refs.find(x => x.tac===k.tac && x.cellId===k.cellId); if (f) return f; }
+  const unamb = refs.filter(x => x.cellId === k.cellId && !x.lac && !x.tac);
+  return unamb.length === 1 ? unamb[0] : null;
+}
+
+function getCaseRecords() {
+  return DB.records.filter(r => r.caseId === DB.activeCaseId);
+}
+function formatDur(s) {
+  const n = Math.max(0, Math.round(s||0));
+  const h = Math.floor(n/3600), m = Math.floor((n%3600)/60), sec = n%60;
+  return h > 0 ? `${h}h ${m}m ${sec}s` : `${m}m ${sec}s`;
+}
+function fmtTs(ts, withSec=false) {
+  if (!ts) return "-";
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}` + (withSec ? `:${p(d.getSeconds())}` : "");
+}
+function fmtDay(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function buildTowerDashboard() {
+  const recs = getCaseRecords();
+  const f = UI.towerFilter;
+  const grouped = new Map();
+  const events = [];
+
+  for (const r of recs) {
+    const ev = (r.eventType||"").toUpperCase();
+    if (ev === "INCOMING" && !f.inc) continue;
+    if (ev === "OUTGOING" && !f.out) continue;
+    if (ev.startsWith("SMS") && !f.sms) continue;
+    if (f.phone && !r.callingNumber.includes(f.phone.trim()) && !r.calledNumber.includes(f.phone.trim())) continue;
+    const day = fmtDay(r.callTimestamp);
+    if (f.dateFrom && day && day < f.dateFrom) continue;
+    if (f.dateTo && day && day > f.dateTo) continue;
+
+    const key = extractTowerKey(r);
+    if (!key) continue;
+    const ref = matchTowerRef(key);
+    const mcc = ref?.mcc || key.mcc, mnc = ref?.mnc || key.mnc;
+    const lac = ref?.lac || key.lac, tac = ref?.tac || key.tac;
+    const op = ref?.operatorName || key.operatorName || "";
+    const tech = ref?.tech || key.tech || "";
+
+    if (f.mcc && mcc !== f.mcc.trim()) continue;
+    if (f.mnc && mnc !== f.mnc.trim()) continue;
+    if (f.lac && lac !== f.lac.trim()) continue;
+    if (f.tac && tac !== f.tac.trim()) continue;
+    if (f.cellId && !key.cellId.toLowerCase().includes(f.cellId.trim().toLowerCase())) continue;
+    if (f.operator && !op.toLowerCase().includes(f.operator.trim().toLowerCase())) continue;
+    if (f.tech && tech.toUpperCase() !== f.tech.toUpperCase()) continue;
+
+    const status = ref && isValidCoord(ref.lat, ref.lon)
+      ? (ref.status === "VERIFIED" ? "VERIFIED" : "UNVERIFIED")
+      : (isValidCoord(r.latitude, r.longitude) ? "UNVERIFIED" : "UNAVAILABLE");
+    if (f.status && status !== f.status) continue;
+
+    const cKey = ref ? `REF:${ref.towerId}` : (key.cgi ? `CGI:${key.cgi}` : key.ecgi ? `ECGI:${key.ecgi}` : `LAC:${mcc}|${mnc}|${lac}|${tac}|${key.cellId}`);
+    if (!grouped.has(cKey)) grouped.set(cKey, { cKey, ref, key, items: [] });
+    grouped.get(cKey).items.push(r);
+
+    events.push({
+      recordId: r.recordId, towerKey: cKey, cellId: key.cellId,
+      phone: r.callingNumber || r.calledNumber, other: r.calledNumber,
+      dir: r.eventType, dur: r.durationSeconds || 0, ts: r.callTimestamp, day,
+      file: r.originalFilename, row: r.originalRowNumber
+    });
+  }
+
+  const allTowers = [];
+  for (const g of grouped.values()) {
+    const ref = g.ref, key = g.key;
+    const cdrCoord = g.items.find(x => isValidCoord(x.latitude, x.longitude));
+    let lat = null, lon = null, source = null, status = "UNAVAILABLE";
+    if (ref && isValidCoord(ref.lat, ref.lon)) { lat = ref.lat; lon = ref.lon; source = ref.source; status = ref.status === "VERIFIED" ? "VERIFIED" : "UNVERIFIED"; }
+    else if (cdrCoord) { lat = cdrCoord.latitude; lon = cdrCoord.longitude; source = "CDR_SUPPLIED (Unverified)"; status = "UNVERIFIED"; }
+
+    let inc=0, out=0, sms=0, dur=0, minTs=null, maxTs=null;
+    const contacts = new Set(), daily = {}, hourly = new Array(24).fill(0);
+    g.items.forEach(x => {
+      if (x.eventType === "INCOMING") inc++;
+      else if (x.eventType === "OUTGOING") out++;
+      else if (x.eventType.startsWith("SMS")) sms++;
+      dur += x.durationSeconds || 0;
+      if (x.callingNumber) contacts.add(x.callingNumber);
+      if (x.calledNumber) contacts.add(x.calledNumber);
+      if (x.callTimestamp) {
+        if (!minTs || x.callTimestamp < minTs) minTs = x.callTimestamp;
+        if (!maxTs || x.callTimestamp > maxTs) maxTs = x.callTimestamp;
+        const d = fmtDay(x.callTimestamp);
+        daily[d] = (daily[d]||0) + 1;
+        hourly[new Date(x.callTimestamp).getHours()]++;
+      }
+    });
+    allTowers.push({
+      compositeKey: g.cKey, cellId: ref?.cellId || key.cellId,
+      mcc: ref?.mcc || key.mcc, mnc: ref?.mnc || key.mnc,
+      lac: ref?.lac || key.lac, tac: ref?.tac || key.tac,
+      cgi: ref?.cgi || key.cgi, ecgi: ref?.ecgi || key.ecgi,
+      eNodeBId: ref?.eNodeBId || key.eNodeBId, gNodeBId: ref?.gNodeBId || key.gNodeBId,
+      operatorName: ref?.operatorName || key.operatorName || "Unknown",
+      tech: ref?.tech || key.tech || "Unknown",
+      locationName: ref?.locationName || g.items.find(x => x.location)?.location || null,
+      lat, lon, source, status,
+      total: g.items.length, inc, out, sms, dur, uniqueContacts: contacts.size,
+      first: minTs, last: maxTs, daily, hourly
+    });
+  }
+  allTowers.sort((a,b) => b.total - a.total);
+  const mapped = allTowers.filter(t => t.lat != null && t.lon != null);
+  const unmatched = allTowers.filter(t => t.lat == null || t.lon == null);
+  const opDist = {}, techDist = {}, dailyTotal = {};
+  allTowers.forEach(t => {
+    opDist[t.operatorName] = (opDist[t.operatorName]||0) + 1;
+    techDist[t.tech] = (techDist[t.tech]||0) + 1;
+  });
+  events.sort((a,b) => (a.ts||0) - (b.ts||0));
+  events.forEach(e => { if (e.day) dailyTotal[e.day] = (dailyTotal[e.day]||0) + 1; });
+
+  return {
+    allTowers, mapped, unmatched, events, opDist, techDist, dailyTotal,
+    totalRecords: allTowers.reduce((s,t)=>s+t.total,0),
+    verifiedCount: allTowers.filter(t=>t.status==="VERIFIED").length,
+    unmatchedCount: unmatched.length
+  };
+}
+
+/* ============================================================
+   7. INVESTIGATION INTELLIGENCE ENGINE
+   ============================================================ */
+function buildInvestigation() {
+  const recs = getCaseRecords();
+  let inc=0, out=0, missed=0, sms=0, totalDur=0, longest=0, shortest=null, first=null, last=null;
+  const contacts = new Map(), imeiToImsi = new Map(), imsiToImei = new Map();
+  const hourly = new Array(24).fill(0), daily = {};
+  let night=0, day=0, invalidCnt=0;
+  const pairCounts = new Map();
+
+  for (const r of recs) {
+    if (r.validationStatus === "INVALID") invalidCnt++;
+    const ev = r.eventType;
+    if (ev === "INCOMING") inc++;
+    else if (ev === "OUTGOING") out++;
+    else if (ev === "MISSED") missed++;
+    else if (ev.startsWith("SMS")) sms++;
+    const d = r.durationSeconds || 0;
+    totalDur += d;
+    if (d > longest) longest = d;
+    if (d > 0 && (shortest === null || d < shortest)) shortest = d;
+    if (r.callTimestamp) {
+      if (!first || r.callTimestamp < first) first = r.callTimestamp;
+      if (!last || r.callTimestamp > last) last = r.callTimestamp;
+      const hr = new Date(r.callTimestamp).getHours();
+      hourly[hr]++;
+      if (hr >= 22 || hr <= 5) night++; else day++;
+      const dk = fmtDay(r.callTimestamp);
+      daily[dk] = (daily[dk]||0) + 1;
+    }
+    [r.callingNumber, r.calledNumber].forEach(num => {
+      if (!num) return;
+      if (!contacts.has(num)) contacts.set(num, { num, count: 0, dur: 0, files: new Set() });
+      const c = contacts.get(num); c.count++; c.dur += d; c.files.add(r.sourceFileId);
+    });
+    if (r.callingNumber && r.calledNumber && r.callingNumber !== r.calledNumber) {
+      const pk = [r.callingNumber, r.calledNumber].sort().join("|");
+      pairCounts.set(pk, (pairCounts.get(pk)||0) + 1);
+    }
+    if (r.imei) {
+      if (!imeiToImsi.has(r.imei)) imeiToImsi.set(r.imei, new Set());
+      if (r.imsi) imeiToImsi.get(r.imei).add(r.imsi);
+    }
+    if (r.imsi) {
+      if (!imsiToImei.has(r.imsi)) imsiToImei.set(r.imsi, new Set());
+      if (r.imei) imsiToImei.get(r.imsi).add(r.imei);
+    }
+  }
+  const topContacts = Array.from(contacts.values()).sort((a,b)=>b.count-a.count);
+  const anomalies = [];
+  if (night >= 3) anomalies.push({ type: "NIGHT_ACTIVITY", sev: "WARNING", msg: `${night} calls/events occurred during late night hours (22:00–05:59).` });
+  if (longest >= 900) anomalies.push({ type: "LONG_CALL", sev: "INFO", msg: `Unusually long call detected: ${formatDur(longest)}.` });
+  if (invalidCnt > 0) anomalies.push({ type: "DATA_QUALITY", sev: "WARNING", msg: `${invalidCnt} incomplete/invalid CDR records require review.` });
+  const multiSim = Array.from(imeiToImsi.entries()).filter(([,s])=>s.size>1);
+  if (multiSim.length) anomalies.push({ type: "DEVICE_SIM_SWAP", sev: "WARNING", msg: `${multiSim.length} IMEI(s) observed with multiple IMSIs.` });
+  return {
+    total: recs.length, inc, out, missed, sms, totalDur,
+    avgDur: recs.length ? Math.round(totalDur/recs.length) : 0,
+    longest, shortest: shortest||0, first, last,
+    topContacts, imeiToImsi, imsiToImei, hourly, daily, night, day, anomalies, pairCounts
+  };
+}
+
+/* ============================================================
+   8. EXCEL XML & PRINTABLE PDF REPORT GENERATORS
+   ============================================================ */
+function escXml(s) {
+  return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function downloadBlob(name, content, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function exportExcelWorkbook(prefix) {
+  const inv = buildInvestigation();
+  const td = buildTowerDashboard();
+  const caseName = DB.cases.find(c=>c.id===DB.activeCaseId)?.name || "CDR Case";
+  function sheet(name, rows) {
+    return `<Worksheet ss:Name="${escXml(name)}"><Table>` +
+      rows.map(r => `<Row>${r.map(v=>`<Cell><Data ss:Type="String">${escXml(v)}</Data></Cell>`).join("")}</Row>`).join("") +
+      `</Table></Worksheet>`;
+  }
+  const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>` +
+    `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
+    sheet("Summary", [
+      ["Field","Value"], ["Case",caseName], ["Total Records",inv.total],
+      ["Incoming",inv.inc], ["Outgoing",inv.out], ["SMS",inv.sms], ["Missed",inv.missed],
+      ["Total Duration (s)",inv.totalDur], ["Average Duration (s)",inv.avgDur],
+      ["Detected Towers",td.allTowers.length], ["Verified Towers",td.verifiedCount],
+      ["Unmatched Towers",td.unmatchedCount],
+      ["Disclaimer","Tower records represent approximate network sectors, NOT exact GPS. Anomalies are indicators only."]
+    ]) +
+    sheet("Towers", [
+      ["Cell ID","LAC","TAC","MCC","MNC","Operator","Tech","Latitude","Longitude","Source","Status","Records","In","Out","SMS","Duration(s)"],
+      ...td.allTowers.map(t=>[t.cellId,t.lac,t.tac,t.mcc,t.mnc,t.operatorName,t.tech,t.lat??"N/A",t.lon??"N/A",t.source||"",t.status,t.total,t.inc,t.out,t.sms,t.dur])
+    ]) +
+    sheet("Timeline", [
+      ["Timestamp","Cell ID","Phone","Other","Direction","Duration(s)","Source File","Row"],
+      ...td.events.map(e=>[fmtTs(e.ts,true),e.cellId,e.phone,e.other,e.dir,e.dur,e.file,e.row])
+    ]) +
+    sheet("TopContacts", [
+      ["Phone Number","Total Interactions","Total Duration(s)","Files Count"],
+      ...inv.topContacts.slice(0,50).map(c=>[c.num,c.count,c.dur,c.files.size])
+    ]) +
+    sheet("Anomalies", [
+      ["Type","Severity","Description"],
+      ...inv.anomalies.map(a=>[a.type,a.sev,a.msg])
+    ]) +
+    `</Workbook>`;
+  downloadBlob(`${prefix}_${Date.now()}.xls`, xml, "application/vnd.ms-excel");
+  toast("Excel report downloaded ✅");
+}
+function exportTowerRefCsv() {
+  const rows = [["TowerID","MCC","MNC","LAC","TAC","CellID","CGI","ECGI","eNodeB_ID","gNodeB_ID","Latitude","Longitude","Operator","Technology","Location","Source","VerificationStatus","LastUpdated"]];
+  DB.towerRefs.forEach(t => rows.push([t.towerId,t.mcc,t.mnc,t.lac,t.tac,t.cellId,t.cgi,t.ecgi,t.eNodeBId,t.gNodeBId,t.lat??"",t.lon??"",t.operatorName,t.tech,t.locationName,t.source,t.status,t.lastUpdated]));
+  const csv = rows.map(r => r.map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  downloadBlob(`Tower_Reference_DB_${Date.now()}.csv`, csv, "text/csv");
+  toast("Tower Reference CSV exported ✅");
+}
+function printPdfReport() {
+  const inv = buildInvestigation();
+  const td = buildTowerDashboard();
+  const cObj = DB.cases.find(c=>c.id===DB.activeCaseId) || { name: "CDR Case", findings: "" };
+  const w = window.open("", "_blank");
+  if (!w) { toast("Allow popups to save/print PDF report."); return; }
+  // Simple SVG snapshot of mapped towers
+  let mapSvg = "";
+  if (td.mapped.length) {
+    const minLat = Math.min(...td.mapped.map(t=>t.lat)), maxLat = Math.max(...td.mapped.map(t=>t.lat));
+    const minLon = Math.min(...td.mapped.map(t=>t.lon)), maxLon = Math.max(...td.mapped.map(t=>t.lon));
+    const ls = Math.max(0.002, maxLat-minLat), lons = Math.max(0.002, maxLon-minLon);
+    mapSvg = `<svg width="100%" height="190" viewBox="0 0 640 190" style="background:#eaf7f0;border:1px solid #047857;border-radius:8px;margin:10px 0">` +
+      td.mapped.slice(0,40).map(t=>{
+        const cx = 30 + ((t.lon-minLon)/lons)*580;
+        const cy = 24 + (1 - (t.lat-minLat)/ls)*142;
+        const col = t.status==="VERIFIED" ? "#047857" : "#d97706";
+        return `<circle cx="${cx}" cy="${cy}" r="11" fill="${col}" opacity="0.2"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="${col}"/><text x="${cx+7}" y="${cy+3}" font-size="9" fill="#064e3b">${escXml(t.cellId)}</text>`;
+      }).join("") +
+      `<text x="10" y="182" font-size="9" fill="#064e3b">Tower Map Snapshot (Discrete events only — NO continuous tracking paths)</text></svg>`;
+  }
+  w.document.write(`<!DOCTYPE html><html><head><title>CDR Report — ${escXml(cObj.name)}</title>
+    <style>body{font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#0f241c}h1{background:#047857;color:#fff;padding:14px 18px;border-radius:10px}table{width:100%;border-collapse:collapse;margin:10px 0;font-size:11px}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left}th{background:#d1fae5}.warn{background:#fffbeb;border:1px solid #fde68a;padding:8px;color:#92400e;font-size:11px;margin:10px 0}</style>
+    </head><body><h1>Basic CDR Analyzer Pro v2.0.0 — Report (${escXml(cObj.name)})</h1>
+    <p>Generated: ${new Date().toLocaleString()} | Records: <b>${inv.total}</b> | In: ${inv.inc} | Out: ${inv.out} | SMS: ${inv.sms} | Total Dur: ${formatDur(inv.totalDur)}</p>
+    <div class="warn"><b>LIMITATION:</b> Tower records represent approximate network connection sectors — NOT exact GPS location or continuous physical movement. Anomaly indicators are analytical signals only, NOT proof of wrongdoing.</div>
+    ${mapSvg}
+    <h3>Mapped & Unmatched Towers (${td.allTowers.length})</h3>
+    <table><tr><th>Cell ID</th><th>LAC/TAC</th><th>MCC/MNC</th><th>Operator</th><th>Tech</th><th>Coordinates</th><th>Status</th><th>Recs (In/Out)</th></tr>
+    ${td.allTowers.map(t=>`<tr><td>${escXml(t.cellId)}</td><td>${escXml(t.lac||"-")}/${escXml(t.tac||"-")}</td><td>${escXml(t.mcc||"-")}/${escXml(t.mnc||"-")}</td><td>${escXml(t.operatorName)}</td><td>${escXml(t.tech)}</td><td>${t.lat?`${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}`:"Tower Location Not Available"}</td><td>${t.status}</td><td>${t.total} (${t.inc}/${t.out})</td></tr>`).join("")}
+    </table>
+    <h3>Top Contacts</h3><table><tr><th>Number</th><th>Interactions</th><th>Duration</th></tr>
+    ${inv.topContacts.slice(0,20).map(c=>`<tr><td>${escXml(c.num)}</td><td>${c.count}</td><td>${formatDur(c.dur)}</td></tr>`).join("")}
+    </table>
+    <h3>Analyst Findings</h3><p>${escXml(cObj.findings || "No notes entered.")}</p>
+    <script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ============================================================
+   9. INTERACTIVE MAP CANVAS (PAN, ZOOM, CLUSTER, TAP)
+   ============================================================ */
+function drawTowerCanvas(canvasId, td) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || !td.mapped.length) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(100, Math.round(rect.width * dpr));
+  canvas.height = Math.max(100, Math.round(rect.height * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const w = rect.width, h = rect.height;
+  const sat = UI.mapStyle === "SATELLITE";
+  ctx.fillStyle = sat ? "#0d2b22" : "#eaf7f0";
+  ctx.fillRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = sat ? "rgba(255,255,255,0.08)" : "rgba(4,120,87,0.12)";
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 6; i++) {
+    ctx.beginPath(); ctx.moveTo(w*i/6, 0); ctx.lineTo(w*i/6, h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, h*i/6); ctx.lineTo(w, h*i/6); ctx.stroke();
+  }
+
+  const minLat = Math.min(...td.mapped.map(t=>t.lat)), maxLat = Math.max(...td.mapped.map(t=>t.lat));
+  const minLon = Math.min(...td.mapped.map(t=>t.lon)), maxLon = Math.max(...td.mapped.map(t=>t.lon));
+  const latSpan = (maxLat-minLat) > 0.0005 ? (maxLat-minLat) : 0.02;
+  const lonSpan = (maxLon-minLon) > 0.0005 ? (maxLon-minLon) : 0.02;
+  const pad = 48;
+
+  const pts = td.mapped.map(t => {
+    const nx = (t.lon - minLon) / lonSpan;
+    const ny = 1 - (t.lat - minLat) / latSpan;
+    const cx = w/2 + ((pad + nx*(w - pad*2)) - w/2)*UI.zoom + UI.panX;
+    const cy = h/2 + ((pad + ny*(h - pad*2)) - h/2)*UI.zoom + UI.panY;
+    return { t, cx, cy };
+  });
+
+  // Screen-space clustering when zoomed out
+  const thresh = UI.zoom < 1.6 ? 44 : 0;
+  const visited = new Array(pts.length).fill(false);
+  const hitTargets = [];
+
+  for (let i = 0; i < pts.length; i++) {
+    if (visited[i]) continue;
+    visited[i] = true;
+    const cluster = [pts[i]];
+    if (thresh > 0) {
+      for (let j = i+1; j < pts.length; j++) {
+        if (visited[j]) continue;
+        if (Math.hypot(pts[i].cx-pts[j].cx, pts[i].cy-pts[j].cy) <= thresh) {
+          visited[j] = true; cluster.push(pts[j]);
+        }
+      }
+    }
+    const avgX = cluster.reduce((s,p)=>s+p.cx,0)/cluster.length;
+    const avgY = cluster.reduce((s,p)=>s+p.cy,0)/cluster.length;
+    if (cluster.length > 1) {
+      const r = Math.min(28, 18 + cluster.length*2);
+      ctx.beginPath(); ctx.arc(avgX, avgY, r+7, 0, Math.PI*2); ctx.fillStyle = "rgba(4,120,87,0.22)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(avgX, avgY, r, 0, Math.PI*2); ctx.fillStyle = "#047857"; ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(cluster.length), avgX, avgY);
+      hitTargets.push({ x: avgX, y: avgY, r: r+6, isCluster: true, key: cluster[0].t.compositeKey });
+    } else {
+      const t = cluster[0].t;
+      const isSel = t.compositeKey === UI.selectedTowerKey;
+      const col = t.status === "VERIFIED" ? "#047857" : "#d97706";
+      const r = Math.min(18, 9 + Math.min(9, t.total));
+      // Approximate sector halo (NOT exact GPS!)
+      ctx.beginPath(); ctx.arc(avgX, avgY, r*1.85, 0, Math.PI*2);
+      ctx.fillStyle = t.status==="VERIFIED" ? (isSel?"rgba(4,120,87,0.34)":"rgba(4,120,87,0.16)") : (isSel?"rgba(217,119,6,0.34)":"rgba(217,119,6,0.16)");
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(avgX, avgY, isSel ? r+2 : r*0.72, 0, Math.PI*2); ctx.fillStyle = col; ctx.fill();
+      ctx.beginPath(); ctx.arc(avgX, avgY, r*0.28, 0, Math.PI*2); ctx.fillStyle = "#fff"; ctx.fill();
+      if (isSel || UI.zoom >= 1.35 || td.mapped.length <= 10) {
+        ctx.fillStyle = sat ? "#fff" : "#064e3b";
+        ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ctx.fillText(t.cellId, avgX, avgY + r + 4);
+      }
+      hitTargets.push({ x: avgX, y: avgY, r: 28, isCluster: false, key: t.compositeKey });
+    }
+  }
+
+  let dragging = false, sx = 0, sy = 0, moved = false;
+  canvas.onmousedown = e => { dragging = true; moved = false; sx = e.clientX; sy = e.clientY; };
+  window.onmousemove = e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+    UI.panX += dx; UI.panY += dy; sx = e.clientX; sy = e.clientY;
+    drawTowerCanvas(canvasId, td);
+  };
+  window.onmouseup = () => { dragging = false; };
+  canvas.onclick = e => {
+    if (moved) return;
+    const r = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const hit = hitTargets.find(h => Math.hypot(mx-h.x, my-h.y) <= h.r);
+    if (hit) {
+      if (hit.isCluster) UI.zoom = Math.min(4, UI.zoom * 1.55);
+      UI.selectedTowerKey = hit.key;
+      if (canvasId === "fullTowerCanvas") openFullScreenMap();
+      else render();
+    }
+  };
+  canvas.onwheel = e => {
+    e.preventDefault();
+    UI.zoom = Math.max(0.8, Math.min(5, UI.zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+    drawTowerCanvas(canvasId, td);
+  };
+}
+
+/* ============================================================
+   10. MODALS (FILTERS, TOWER DB MANAGER, FULL SCREEN MAP, RESET)
+   ============================================================ */
+function openModal(html, fullscreen=false) {
+  const b = document.getElementById("modalBox");
+  b.className = "modal" + (fullscreen ? " fullscreen" : "");
+  b.innerHTML = html;
+  document.getElementById("modalBack").classList.add("show");
+}
+function closeModal() { document.getElementById("modalBack").classList.remove("show"); }
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(()=>el.classList.remove("show"), 2800);
+}
+
+function openResetModal() {
+  openModal(`
+    <h3 style="color:#b91c1c">Reset App Data / ایپ ری سیٹ کریں</h3>
+    <p class="muted">کیا آپ تمام امپورٹ شدہ CDR فائلیں، ٹاور ڈیٹا بیس اور کیسز حذف کرنا چاہتے ہیں؟ آپ کا لیپ ٹاپ لائسنس محفوظ رہے گا۔</p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger-solid" onclick="DB = Object.assign(defaultState(), { fontScale: DB.fontScale }); saveDB(); UI.pendingImport=null; UI.selectedTowerKey=null; closeModal(); render(); toast('All app data reset cleanly ✅')">Reset Now</button>
+    </div>
+  `);
+}
+
+function openFilterModal() {
+  const f = UI.towerFilter;
+  const phones = Array.from(new Set(getCaseRecords().flatMap(r=>[r.callingNumber, r.calledNumber]).filter(Boolean))).slice(0, 14);
+  openModal(`
+    <h3>🔍 Phone & Tower Map Filters</h3>
+    <div class="grid-2" style="margin-bottom:0">
+      <div><label class="muted">Phone Number</label><input id="fPhone" type="text" style="width:100%" value="${escXml(f.phone)}" placeholder="03XX..." /></div>
+      <div><label class="muted">Operator</label><input id="fOp" type="text" style="width:100%" value="${escXml(f.operator)}" placeholder="Jazz, Zong, ..." /></div>
+      <div><label class="muted">MCC</label><input id="fMcc" type="text" style="width:100%" value="${escXml(f.mcc)}" placeholder="410" /></div>
+      <div><label class="muted">MNC</label><input id="fMnc" type="text" style="width:100%" value="${escXml(f.mnc)}" placeholder="01" /></div>
+      <div><label class="muted">LAC</label><input id="fLac" type="text" style="width:100%" value="${escXml(f.lac)}" /></div>
+      <div><label class="muted">TAC</label><input id="fTac" type="text" style="width:100%" value="${escXml(f.tac)}" /></div>
+      <div><label class="muted">Cell ID</label><input id="fCell" type="text" style="width:100%" value="${escXml(f.cellId)}" /></div>
+      <div><label class="muted">Network Technology</label>
+        <select id="fTech" style="width:100%"><option value="">All</option>${["2G","3G","4G","5G"].map(t=>`<option ${f.tech===t?"selected":""}>${t}</option>`).join("")}</select>
+      </div>
+      <div><label class="muted">Verification Status</label>
+        <select id="fStatus" style="width:100%"><option value="">All</option>${["VERIFIED","UNVERIFIED","UNAVAILABLE"].map(s=>`<option ${f.status===s?"selected":""}>${s}</option>`).join("")}</select>
+      </div>
+      <div class="row" style="padding-top:18px">
+        <label><input type="checkbox" id="fInc" ${f.inc?"checked":""}/> In</label>
+        <label><input type="checkbox" id="fOut" ${f.out?"checked":""}/> Out</label>
+        <label><input type="checkbox" id="fSms" ${f.sms?"checked":""}/> SMS</label>
+      </div>
+      <div><label class="muted">From Date</label><input id="fFrom" type="date" style="width:100%" value="${escXml(f.dateFrom)}" /></div>
+      <div><label class="muted">To Date</label><input id="fTo" type="date" style="width:100%" value="${escXml(f.dateTo)}" /></div>
+    </div>
+    ${phones.length ? `<div class="muted" style="font-weight:700">Quick-Select CDR Phone Numbers:</div><div class="chip-row">${phones.map(p=>`<button class="chip" onclick="document.getElementById('fPhone').value='${escXml(p)}'">${escXml(p)}</button>`).join("")}</div>` : ""}
+    <div class="row" style="justify-content:flex-end;margin-top:8px">
+      <button class="btn-outline" onclick="UI.towerFilter={phone:'',operator:'',mcc:'',mnc:'',lac:'',tac:'',cellId:'',tech:'',status:'',dateFrom:'',dateTo:'',inc:true,out:true,sms:true};closeModal();render()">Reset Filters</button>
+      <button class="btn" onclick="applyFilterForm()">Apply Filters</button>
+    </div>
+  `);
+}
+function applyFilterForm() {
+  UI.towerFilter = {
+    phone: document.getElementById("fPhone").value.trim(),
+    operator: document.getElementById("fOp").value.trim(),
+    mcc: document.getElementById("fMcc").value.trim(),
+    mnc: document.getElementById("fMnc").value.trim(),
+    lac: document.getElementById("fLac").value.trim(),
+    tac: document.getElementById("fTac").value.trim(),
+    cellId: document.getElementById("fCell").value.trim(),
+    tech: document.getElementById("fTech").value,
+    status: document.getElementById("fStatus").value,
+    dateFrom: document.getElementById("fFrom").value,
+    dateTo: document.getElementById("fTo").value,
+    inc: document.getElementById("fInc").checked,
+    out: document.getElementById("fOut").checked,
+    sms: document.getElementById("fSms").checked
+  };
+  closeModal(); render();
+}
+
+function openTowerDbModal() {
+  openModal(`
+    <div class="row-between">
+      <div><h3>🗄️ Tower Database Management</h3><p class="muted">Import CSV/Excel authorized tower datasets, export CSV, & view update history.</p></div>
+      <button class="btn-outline" onclick="closeModal()">Close</button>
+    </div>
+    <div class="grid-3" style="margin-bottom:0">
+      <div class="kpi"><b>${DB.towerRefs.length}</b><span>Reference Towers</span></div>
+      <div class="kpi good"><b>${DB.towerSources.length}</b><span>Data Sources</span></div>
+      <div class="kpi"><b>${DB.towerHistory.length}</b><span>Import Jobs</span></div>
+    </div>
+    <div class="card">
+      <h3>Import Tower Reference (CSV / .xlsx)</h3>
+      <div class="row mb-10">
+        <input id="tSrcName" type="text" value="Authorized Tower Dataset" style="flex:1" placeholder="Data Source Name" />
+        <label style="font-size:12px;font-weight:600"><input id="tVerified" type="checkbox" /> Authorized & Verified Source</label>
+      </div>
+      <div class="warn-banner" style="margin-bottom:10px">⚠ Verified coordinates are NEVER overwritten automatically by unverified imports.</div>
+      <div class="row">
+        <label class="btn" style="cursor:pointer">📤 Import CSV / Excel <input type="file" accept=".csv,.xlsx,.txt" class="hidden" onchange="handleTowerRefImport(this.files[0])" /></label>
+        <button class="btn-outline" ${DB.towerRefs.length?"":"disabled"} onclick="exportTowerRefCsv()">📥 Export CSV</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Registered Data Sources (${DB.towerSources.length})</h3>
+      ${DB.towerSources.length ? `<table><tr><th>Source</th><th>Type</th><th>Status</th><th>Date</th></tr>${DB.towerSources.map(s=>`<tr><td>${escXml(s.sourceName)}</td><td>${escXml(s.providerType)}</td><td><span class="badge ${s.isVerified?'b-ok':'b-warn'}">${s.isVerified?'VERIFIED':'UNVERIFIED'}</span></td><td>${fmtTs(s.createdAt)}</td></tr>`).join("")}</table>` : `<p class="muted">No data sources registered yet.</p>`}
+    </div>
+    <div class="card">
+      <h3>Import & Update History (${DB.towerHistory.length})</h3>
+      ${DB.towerHistory.length ? `<table><tr><th>File</th><th>Source</th><th>Rows</th><th>+Added</th><th>~Updated</th><th>Protected</th><th>Dup</th><th>Invalid</th></tr>${DB.towerHistory.map(h=>`<tr><td>${escXml(h.fileName)}</td><td>${escXml(h.sourceName)}</td><td>${h.totalRows}</td><td>${h.inserted}</td><td>${h.updated}</td><td>${h.skippedVerified}</td><td>${h.duplicates}</td><td>${h.invalid}</td></tr>`).join("")}</table>` : `<p class="muted">No tower files imported yet.</p>`}
+    </div>
+  `, true);
+}
+async function handleTowerRefImport(file) {
+  if (!file) return;
+  try {
+    const sourceName = (document.getElementById("tSrcName")?.value || "Tower Import").trim();
+    const markVerified = Boolean(document.getElementById("tVerified")?.checked);
+    const { headers, rows } = await parseCdrOrTowerFile(file);
+    const norm = headers.map(normHeader);
+    const idxOf = (...names) => norm.findIndex(h => names.includes(h));
+    const cCell = idxOf("cell_id","cellid","cell","cid","cgi","ecgi");
+    if (cCell < 0) { toast("No Cell ID / CGI column found!"); return; }
+    const cMcc=idxOf("mcc"), cMnc=idxOf("mnc"), cLac=idxOf("lac","lac_id"), cTac=idxOf("tac","tac_id");
+    const cCgi=idxOf("cgi"), cEcgi=idxOf("ecgi"), cEnb=idxOf("enodeb_id","enodeb","enb"), cGnb=idxOf("gnodeb_id","gnodeb","gnb");
+    const cLat=idxOf("latitude","lat"), cLon=idxOf("longitude","lon","lng","long");
+    const cOp=idxOf("operator","carrier","provider"), cTech=idxOf("technology","network_technology","tech","radio");
+    const cLoc=idxOf("location","site","site_name","address");
+
+    let inserted=0, updated=0, skippedVerified=0, duplicates=0, invalid=0;
+    const seen = new Set();
+    for (const r of rows) {
+      const g = i => i >= 0 ? String(r[i]||"").trim() : "";
+      const cellId = g(cCell);
+      if (!cellId) { invalid++; continue; }
+      const lat = cLat >= 0 && g(cLat) !== "" ? parseFloat(g(cLat)) : null;
+      const lon = cLon >= 0 && g(cLon) !== "" ? parseFloat(g(cLon)) : null;
+      if ((lat !== null || lon !== null) && !isValidCoord(lat, lon)) { invalid++; continue; }
+      const mcc=g(cMcc), mnc=g(cMnc), lac=g(cLac), tac=g(cTac), cgi=g(cCgi), ecgi=g(cEcgi);
+      const dupKey = `${mcc}|${mnc}|${lac}|${tac}|${cellId}`;
+      if (seen.has(dupKey)) duplicates++; else seen.add(dupKey);
+      const existing = DB.towerRefs.find(t => (cgi && t.cgi===cgi) || (ecgi && t.ecgi===ecgi) || (t.mcc===mcc && t.mnc===mnc && t.lac===lac && t.tac===tac && t.cellId===cellId));
+      const newStatus = (markVerified && isValidCoord(lat, lon)) ? "VERIFIED" : (isValidCoord(lat, lon) ? "UNVERIFIED" : "UNAVAILABLE");
+      if (!existing) {
+        DB.towerRefs.push({
+          towerId: "tw_" + Date.now() + "_" + Math.random().toString(36).slice(2,6),
+          mcc, mnc, lac, tac, cellId, cgi, ecgi, eNodeBId: g(cEnb), gNodeBId: g(cGnb),
+          lat, lon, operatorName: g(cOp), tech: g(cTech), locationName: g(cLoc),
+          source: sourceName, status: newStatus, lastUpdated: new Date().toISOString()
+        });
+        inserted++;
+      } else {
+        if (!mayOverwrite(existing.status, markVerified && isValidCoord(lat, lon))) {
+          skippedVerified++;
+        } else {
+          if (isValidCoord(lat, lon)) { existing.lat = lat; existing.lon = lon; existing.status = newStatus; existing.source = sourceName; }
+          existing.operatorName = g(cOp) || existing.operatorName;
+          existing.tech = g(cTech) || existing.tech;
+          existing.locationName = g(cLoc) || existing.locationName;
+          existing.lastUpdated = new Date().toISOString();
+          updated++;
+        }
+      }
+    }
+    DB.towerSources.unshift({ sourceName, providerType: "CSV_XLSX_IMPORT", isVerified: markVerified, createdAt: Date.now() });
+    DB.towerHistory.unshift({ fileName: file.name, sourceName, totalRows: rows.length, inserted, updated, skippedVerified, duplicates, invalid, importedAt: Date.now() });
+    saveDB();
+    toast(`Tower DB: +${inserted} added, ${updated} updated, ${skippedVerified} verified protected.`);
+    openTowerDbModal();
+    render();
+  } catch (err) {
+    toast("Tower import error: " + err.message);
+  }
+}
+
+function openFullScreenMap() {
+  const td = buildTowerDashboard();
+  const sel = td.allTowers.find(t=>t.compositeKey===UI.selectedTowerKey) || td.mapped[0] || td.allTowers[0];
+  openModal(`
+    <div class="row-between">
+      <b>📡 Full-Screen Tower Map (${td.mapped.length} mapped)</b>
+      <div class="row">
+        <button class="chip ${UI.mapStyle==='SATELLITE'?'active':''}" onclick="UI.mapStyle=UI.mapStyle==='STANDARD'?'SATELLITE':'STANDARD';openFullScreenMap()">🛰️ ${UI.mapStyle}</button>
+        <button class="btn-outline" onclick="closeModal();render()">Exit Full Screen</button>
+      </div>
+    </div>
+    <div class="map-wrap ${UI.mapStyle==='SATELLITE'?'sat':''}" style="flex:1;height:auto;min-height:420px">
+      <canvas id="fullTowerCanvas"></canvas>
+      <div class="map-ctrls">
+        <button onclick="UI.zoom=Math.min(5,UI.zoom*1.25);openFullScreenMap()">+</button>
+        <button onclick="UI.zoom=Math.max(0.8,UI.zoom/1.25);openFullScreenMap()">−</button>
+        <button onclick="UI.zoom=1;UI.panX=0;UI.panY=0;openFullScreenMap()">⌖</button>
+      </div>
+    </div>
+    ${sel ? `<div class="card" style="padding:12px">
+      <div class="row-between"><b>Cell ${escXml(sel.cellId)} • ${escXml(sel.operatorName)}</b><span class="badge ${sel.status==='VERIFIED'?'b-ok':sel.status==='UNVERIFIED'?'b-warn':'b-bad'}">${sel.status}</span></div>
+      <div class="mono muted">MCC/MNC: ${sel.mcc||"-"}/${sel.mnc||"-"} • LAC: ${sel.lac||"-"} • TAC: ${sel.tac||"-"} • ${sel.tech}</div>
+      <div style="font-weight:700;color:#047857">${sel.lat ? `${sel.lat.toFixed(5)}, ${sel.lon.toFixed(5)}` : "Tower Location Not Available"}</div>
+      <div class="muted">Records: <b>${sel.total}</b> • In: ${sel.inc} • Out: ${sel.out} • SMS: ${sel.sms} • Dur: ${formatDur(sel.dur)}</div>
+    </div>` : ""}
+  `, true);
+  setTimeout(() => drawTowerCanvas("fullTowerCanvas", td), 30);
+}
+
+/* ============================================================
+   11. SCREENS RENDERING (HOME, IMPORT, INTEL, TOWERS)
+   ============================================================ */
+function renderHome() {
+  const inv = buildInvestigation();
+  const td = buildTowerDashboard();
+  const files = DB.files.filter(f => f.caseId === DB.activeCaseId);
+  const avgQ = files.length ? Math.round(files.reduce((s,f)=>s+f.qualityScore,0)/files.length) : 0;
+
+  return `
+    <div class="hero">
+      <div>
+        <h2>Investigation Analysis Dashboard</h2>
+        <p>Basic CDR Analyzer Pro v2.0.0 — Complete Offline Laptop Forensic Suite</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn-light" onclick="setTab('import')">📥 Import CSV / Excel</button>
+        <button class="btn-light" onclick="printPdfReport()">📄 Save PDF</button>
+        <button class="btn-light" onclick="exportExcelWorkbook('CDR_Report')">📊 Export Excel</button>
+      </div>
+    </div>
+    <div class="grid-4">
+      <div class="kpi"><b>${files.length}</b><span>Imported Files</span></div>
+      <div class="kpi"><b>${inv.total}</b><span>Total CDR Records</span></div>
+      <div class="kpi good"><b>${inv.topContacts.length}</b><span>Unique Contacts</span></div>
+      <div class="kpi warn"><b>${avgQ}%</b><span>Data Quality Score</span></div>
+    </div>
+    <div class="card mb-14">
+      <h3>6 Core Investigation Modules (تفتیشی ماڈیولز)</h3>
+      <div class="grid-3" style="margin-bottom:0">
+        <div class="tile" onclick="UI.intelMod='CALL';setTab('intel')"><span class="ico">📞</span><b>Call Intelligence</b><small>کال اور دورانیہ (${inv.inc} In / ${inv.out} Out)</small></div>
+        <div class="tile" onclick="UI.intelMod='CONTACTS';setTab('intel')"><span class="ico">👥</span><b>Contact Intelligence</b><small>Top 10 / 20 / 50 رابطوں کا تجزیہ</small></div>
+        <div class="tile" onclick="UI.intelMod='TIMELINE';setTab('intel')"><span class="ico">🕒</span><b>Timeline Intelligence</b><small>وقت، رات/دن اور خاموشی کے وقفے</small></div>
+        <div class="tile" onclick="UI.intelMod='DEVICE';setTab('intel')"><span class="ico">📱</span><b>Device Intelligence</b><small>IMEI (${inv.imeiToImsi.size}) / IMSI (${inv.imsiToImei.size})</small></div>
+        <div class="tile" onclick="setTab('towers')"><span class="ico">📡</span><b>Tower Intelligence Map</b><small>${td.allTowers.length} ٹاورز • ${td.verifiedCount} تصدیق شدہ</small></div>
+        <div class="tile" onclick="UI.intelMod='NETWORK';setTab('intel')"><span class="ico">🕸️</span><b>Network & Anomalies</b><small>رابطوں کا گراف اور غیر معمولی پیٹرنز</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Case Files (${files.length})</h3>
+      ${files.length ? `<div class="table-wrap"><table><tr><th>File</th><th>Operator</th><th>Profile Used</th><th>Rows</th><th>Valid</th><th>Duplicates</th><th>Invalid</th><th>Quality</th></tr>
+        ${files.map(f=>`<tr><td><b>${escXml(f.fileName)}</b></td><td>${escXml(f.operator)}</td><td>${escXml(f.profileName)}</td><td>${f.rowCount}</td><td>${f.valid}</td><td>${f.dupCount}</td><td>${f.invalid}</td><td><span class="badge ${f.qualityScore>=80?'b-ok':'b-warn'}">${f.qualityScore}%</span></td></tr>`).join("")}
+      </table></div>` : `<p class="muted">No files imported in this case yet. Click <b>Import CSV / Excel</b> to start analyzing real telecom CDR files.</p>`}
+    </div>
+  `;
+}
+
+function renderImport() {
+  const p = UI.pendingImport;
+  const fieldOpts = ["","CALLING","CALLED","DATE_TIME","DATE","TIME","DURATION","EVENT_TYPE","IMEI","IMSI","CELL_ID","LAC","MCC","MNC","TAC","CGI","ECGI","ENODEB_ID","GNODEB_ID","LOCATION","LAT","LON","OPERATOR"];
+  return `
+    <div class="hero">
+      <div><h2>Import CSV & Excel (.xlsx) CDR Files</h2><p>100% offline parser • Auto column mapping • Format memory • Quality validation</p></div>
+    </div>
+    <div class="card mb-14">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('cdrFileInput').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="event.preventDefault();this.classList.remove('drag');handleCdrFilePick(event.dataTransfer.files[0])">
+        <div style="font-size:38px">📂</div>
+        <h3 style="margin:6px 0">Drop CSV or Excel (.xlsx) CDR File Here — or Click to Browse</h3>
+        <p class="muted">Supports Jazz, Zong, Telenor, Ufone and custom formats including MCC, MNC, LAC, TAC, Cell ID, CGI, ECGI, eNodeB ID, gNodeB ID.</p>
+        <input id="cdrFileInput" type="file" accept=".csv,.xlsx,.tsv,.txt" class="hidden" onchange="handleCdrFilePick(this.files[0])" />
+      </div>
+    </div>
+    ${p ? `<div class="card mb-14">
+      <div class="row-between mb-10">
+        <div><h3>Mapping Confirmation: ${escXml(p.fileName)}</h3><p class="muted">${p.rows.length} rows detected • Mapping Confidence: <b>${Math.round(p.confidence*100)}%</b></p></div>
+        <div class="row">
+          <input type="text" placeholder="Operator (optional)" value="${escXml(p.op)}" oninput="UI.pendingImport.op=this.value" />
+          <button class="btn-outline" onclick="UI.pendingImport=null;render()">Cancel</button>
+          <button class="btn" onclick="commitPendingImport()">✅ Confirm & Import</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table><tr><th>Column Header</th><th>Sample Value</th><th>Mapped CDR Field</th></tr>
+        ${p.headers.map((h, i) => {
+          const curField = Object.entries(p.mapping).find(([,idx])=>idx===i)?.[0] || "";
+          return `<tr><td><b>${escXml(h)}</b></td><td class="muted">${escXml(p.rows[0]?.[i] || "")}</td>
+            <td><select onchange="updatePendingMap(${i}, this.value)">${fieldOpts.map(opt=>`<option value="${opt}" ${curField===opt?"selected":""}>${opt||"— Ignore —"}</option>`).join("")}</select></td></tr>`;
+        }).join("")}
+      </table></div>
+    </div>` : ""}
+    <div class="card">
+      <h3>Saved CSV Format Profiles (${DB.profiles.length})</h3>
+      ${DB.profiles.length ? `<table><tr><th>Profile Name</th><th>Columns</th><th>Delimiter</th><th>Uses</th><th>Last Used</th></tr>
+        ${DB.profiles.map(pr=>`<tr><td><b>${escXml(pr.name)}</b></td><td>${pr.headerSig.split("|").length}</td><td class="mono">${escXml(pr.delimiter==="\t"?"TAB":pr.delimiter)}</td><td>${pr.usageCount}</td><td>${fmtTs(pr.lastUsed)}</td></tr>`).join("")}
+      </table>` : `<p class="muted">Format profiles are saved automatically when you confirm an import.</p>`}
+    </div>
+  `;
+}
+async function handleCdrFilePick(file) {
+  if (!file) return;
+  try {
+    const parsed = await parseCdrOrTowerFile(file);
+    if (!parsed.headers.length) { toast("File appears empty."); return; }
+    const sig = parsed.headers.map(normHeader).join("|");
+    const matchProf = DB.profiles.find(pr => pr.headerSig === sig);
+    const det = matchProf ? { mapping: Object.assign({}, matchProf.mapping), confidence: 1 } : autoDetectColumns(parsed.headers);
+    UI.pendingImport = {
+      fileName: file.name, headers: parsed.headers, rows: parsed.rows,
+      delimiter: parsed.delimiter, mapping: det.mapping, confidence: det.confidence, op: ""
+    };
+    if (matchProf) toast(`Auto-recognized saved profile: ${matchProf.name} ✨`);
+    render();
+  } catch (err) {
+    toast("Import error: " + err.message);
+  }
+}
+function updatePendingMap(colIdx, newField) {
+  const m = UI.pendingImport.mapping;
+  for (const k of Object.keys(m)) if (m[k] === colIdx) delete m[k];
+  if (newField) m[newField] = colIdx;
+}
+
+function renderIntel() {
+  const inv = buildInvestigation();
+  const cObj = DB.cases.find(c=>c.id===DB.activeCaseId) || { findings: "" };
+  const mods = [["CALL","📞 Call"],["CONTACTS","👥 Contacts"],["TIMELINE","🕒 Timeline"],["DEVICE","📱 Device/SIM"],["NETWORK","🕸️ Network & Anomalies"]];
+  let body = "";
+
+  if (UI.intelMod === "CALL") {
+    body = `
+      <div class="grid-4">
+        <div class="kpi"><b>${inv.inc}</b><span>Incoming Calls</span></div>
+        <div class="kpi"><b>${inv.out}</b><span>Outgoing Calls</span></div>
+        <div class="kpi warn"><b>${inv.missed}</b><span>Missed Calls</span></div>
+        <div class="kpi good"><b>${inv.sms}</b><span>SMS Events</span></div>
+      </div>
+      <div class="card">
+        <h3>Duration & Time Summary</h3>
+        <div class="grid-4" style="margin-bottom:0">
+          <div><span class="muted">Total Duration</span><div><b>${formatDur(inv.totalDur)}</b></div></div>
+          <div><span class="muted">Average Duration</span><div><b>${formatDur(inv.avgDur)}</b></div></div>
+          <div><span class="muted">Longest Call</span><div><b>${formatDur(inv.longest)}</b></div></div>
+          <div><span class="muted">Shortest Call</span><div><b>${formatDur(inv.shortest)}</b></div></div>
+        </div>
+        <p class="muted" style="margin-top:10px">First Recorded Call: <b>${fmtTs(inv.first,true)}</b> &nbsp;•&nbsp; Last Recorded Call: <b>${fmtTs(inv.last,true)}</b></p>
+      </div>`;
+  } else if (UI.intelMod === "CONTACTS") {
+    const filtered = inv.topContacts.filter(c => !UI.contactQuery || c.num.includes(UI.contactQuery)).slice(0, UI.contactLimit);
+    body = `<div class="card">
+      <div class="row-between mb-10">
+        <h3>Top ${UI.contactLimit} Contacts (Total Unique: ${inv.topContacts.length})</h3>
+        <div class="row">
+          <input type="text" placeholder="Search phone..." value="${escXml(UI.contactQuery)}" oninput="UI.contactQuery=this.value;render()" />
+          ${[10,20,50].map(l=>`<button class="chip ${UI.contactLimit===l?'active':''}" onclick="UI.contactLimit=${l};render()">Top ${l}</button>`).join("")}
+        </div>
+      </div>
+      <div class="table-wrap"><table><tr><th>#</th><th>Phone Number</th><th>Interactions</th><th>Total Duration</th><th>Shared Files</th></tr>
+        ${filtered.map((c,i)=>`<tr><td>${i+1}</td><td class="mono"><b>${escXml(c.num)}</b></td><td>${c.count}</td><td>${formatDur(c.dur)}</td><td>${c.files.size > 1 ? `<span class="badge b-ok">${c.files.size} files</span>` : "1 file"}</td></tr>`).join("")}
+      </table></div>
+    </div>`;
+  } else if (UI.intelMod === "TIMELINE") {
+    const maxH = Math.max(1, ...inv.hourly);
+    body = `<div class="grid-2">
+      <div class="card">
+        <h3>24-Hour Activity Histogram (Amber = Night 22h–05h)</h3>
+        <div class="hour-bars">${inv.hourly.map((c,hr)=>{
+          const col = c===0 ? "#e5e7eb" : ((hr>=22||hr<=5)?"#d97706":"#047857");
+          return `<div title="${hr}:00 — ${c} events" style="height:${Math.max(c?10:3,Math.round(c/maxH*100))}%;background:${col}"></div>`;
+        }).join("")}</div>
+        <div class="row-between muted"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>23h</span></div>
+        <p class="muted" style="margin-top:8px">Day Activity: <b>${inv.day}</b> &nbsp;•&nbsp; Night Activity: <b>${inv.night}</b></p>
+      </div>
+      <div class="card">
+        <h3>Daily Call Volume</h3>
+        <div class="chip-row">${Object.entries(inv.daily).sort().map(([d,c])=>`<span class="badge b-ok">${d}: ${c}</span>`).join("") || `<span class="muted">No dated records yet.</span>`}</div>
+      </div>
+    </div>`;
+  } else if (UI.intelMod === "DEVICE") {
+    body = `<div class="grid-2">
+      <div class="card"><h3>IMEI → Linked IMSIs (${inv.imeiToImsi.size})</h3>
+        <div class="table-wrap"><table><tr><th>IMEI</th><th>IMSIs Count</th><th>Linked IMSIs</th></tr>
+        ${Array.from(inv.imeiToImsi.entries()).map(([im,s])=>`<tr><td class="mono">${escXml(im)}</td><td>${s.size > 1 ? `<span class="badge b-warn">${s.size} (Multi-SIM)</span>` : s.size}</td><td class="mono">${escXml(Array.from(s).join(", "))}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">No IMEI data.</td></tr>`}
+        </table></div>
+      </div>
+      <div class="card"><h3>IMSI → Linked IMEIs (${inv.imsiToImei.size})</h3>
+        <div class="table-wrap"><table><tr><th>IMSI</th><th>IMEIs Count</th><th>Linked IMEIs</th></tr>
+        ${Array.from(inv.imsiToImei.entries()).map(([im,s])=>`<tr><td class="mono">${escXml(im)}</td><td>${s.size > 1 ? `<span class="badge b-warn">${s.size} (Device Change)</span>` : s.size}</td><td class="mono">${escXml(Array.from(s).join(", "))}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">No IMSI data.</td></tr>`}
+        </table></div>
+      </div>
+    </div>`;
+  } else {
+    // Communication Network SVG + Anomalies + Analyst Findings
+    const topNodes = inv.topContacts.slice(0, 8);
+    const W = 680, H = 320, CX = W/2, CY = H/2;
+    const posMap = new Map();
+    topNodes.forEach((n, i) => {
+      if (i === 0) posMap.set(n.num, { x: CX, y: CY, r: 26, col: "#064e3b" });
+      else {
+        const ang = (i-1) * (Math.PI*2 / Math.max(1, topNodes.length-1));
+        posMap.set(n.num, { x: CX + Math.cos(ang)*195, y: CY + Math.sin(ang)*115, r: 19, col: i<=3?"#047857":"#10b981" });
+      }
+    });
+    const edges = [];
+    for (const [pk, cnt] of inv.pairCounts.entries()) {
+      const [a,b] = pk.split("|");
+      if (posMap.has(a) && posMap.has(b)) {
+        const pa = posMap.get(a), pb = posMap.get(b);
+        edges.push(`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}" stroke="#047857" stroke-opacity="0.45" stroke-width="${Math.min(5, 1 + cnt)}"/>`);
+      }
+    }
+    const nodes = topNodes.map(n => {
+      const p = posMap.get(n.num);
+      return `<g><circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="${p.col}" stroke="#fff" stroke-width="2"/><text x="${p.x}" y="${p.y+3}" fill="#fff" font-size="9" font-weight="700" text-anchor="middle">${escXml(n.num.slice(-6))}</text><text x="${p.x}" y="${p.y+p.r+12}" fill="#064e3b" font-size="9" text-anchor="middle">${n.count} calls</text></g>`;
+    }).join("");
+
+    body = `
+      <div class="card mb-14">
+        <h3>Cellebrite-Style Communication Network Graph</h3>
+        ${topNodes.length ? `<svg class="graph-svg" viewBox="0 0 ${W} ${H}">${edges.join("")}${nodes}</svg>` : `<p class="muted">Import CDR records to generate the communication network graph.</p>`}
+      </div>
+      <div class="warn-banner">⚠ Anomaly indicators are analytical signals ONLY — NOT proof of wrongdoing or criminal intent.</div>
+      <div class="grid-2">
+        <div class="card"><h3>Anomaly Detection (${inv.anomalies.length})</h3>
+          ${inv.anomalies.length ? inv.anomalies.map(a=>`<div style="padding:8px 0;border-bottom:1px solid #edf5f0"><span class="badge ${a.sev==='WARNING'?'b-warn':'b-ok'}">${a.type}</span> <span style="margin-left:6px">${escXml(a.msg)}</span></div>`).join("") : `<p class="muted">No notable anomalies detected in current case.</p>`}
+        </div>
+        <div class="card"><h3>Analyst Findings (Included in PDF/Excel)</h3>
+          <textarea placeholder="Enter investigator observations, case findings, and notes..." oninput="saveFindings(this.value)">${escXml(cObj.findings || "")}</textarea>
+        </div>
+      </div>`;
+  }
+
+  return `
+    <div class="hero">
+      <div><h2>Investigation Intelligence</h2><p>Call • Contacts • Timeline • Device/SIM • Network Graph • Anomalies</p></div>
+      <div class="hero-actions">
+        <button class="btn-light" onclick="printPdfReport()">📄 PDF Report</button>
+        <button class="btn-light" onclick="exportExcelWorkbook('Investigation_Report')">📊 Excel Report</button>
+      </div>
+    </div>
+    <div class="chip-row mb-14">${mods.map(([id,lbl])=>`<button class="chip ${UI.intelMod===id?'active':''}" onclick="UI.intelMod='${id}';render()">${lbl}</button>`).join("")}</div>
+    ${body}`;
+}
+function saveFindings(val) {
+  const c = DB.cases.find(x=>x.id===DB.activeCaseId);
+  if (c) { c.findings = val; saveDB(); }
+}
+
+function renderTowers() {
+  const td = buildTowerDashboard();
+  const sel = td.allTowers.find(t=>t.compositeKey===UI.selectedTowerKey) || td.mapped[0] || td.allTowers[0];
+  if (sel && !UI.selectedTowerKey) UI.selectedTowerKey = sel.compositeKey;
+  const f = UI.towerFilter;
+  const displayedEv = (UI.timelineSelectedOnly && sel) ? td.events.filter(e=>e.towerKey===sel.compositeKey) : td.events;
+  const inCnt = displayedEv.filter(e=>e.dir==="INCOMING").length;
+  const outCnt = displayedEv.filter(e=>e.dir==="OUTGOING").length;
+  const smsCnt = displayedEv.filter(e=>e.dir.startsWith("SMS")).length;
+  const totDir = Math.max(1, inCnt+outCnt+smsCnt);
+  const top5 = td.allTowers.slice(0, 5);
+  const maxRecs = Math.max(1, ...top5.map(t=>t.total));
+  const towerLookup = Object.fromEntries(td.allTowers.map(t=>[t.compositeKey, t]));
+  const towerCounts = Object.entries(td.events.reduce((acc,e)=>{acc[e.towerKey]=(acc[e.towerKey]||0)+1;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  return `
+    <div class="hero">
+      <div><h2>📡 Cell ID Tower Intelligence & Activity Map</h2><p>Authorized composite tower identification • Pan/Zoom/Cluster • Offline Ready</p></div>
+      <div class="hero-actions">
+        <button class="btn-light" onclick="openFilterModal()">🔍 Filters & Phone</button>
+        <button class="btn-light" onclick="openTowerDbModal()">🗄️ Tower DB Mgr</button>
+        <button class="btn-light" onclick="printPdfReport()">📄 Tower PDF (+Map)</button>
+        <button class="btn-light" onclick="exportExcelWorkbook('Tower_Report')">📊 Tower Excel</button>
+      </div>
+    </div>
+
+    <div class="warn-banner">⚠ A tower-associated record represents an approximate network connection event — NOT exact GPS location or proof of continuous physical movement.</div>
+
+    <div class="grid-4">
+      <div class="kpi"><b>${td.allTowers.length}</b><span>Detected Towers</span></div>
+      <div class="kpi good"><b>${td.verifiedCount}</b><span>Verified Locations</span></div>
+      <div class="kpi warn"><b>${td.unmatchedCount}</b><span>Unmatched (No Coords)</span></div>
+      <div class="kpi"><b>${td.totalRecords}</b><span>Associated Records</span></div>
+    </div>
+
+    <div class="row-between mb-10">
+      <div class="chip-row">
+        <button class="chip ${UI.mapStyle==='SATELLITE'?'active':''}" onclick="UI.mapStyle=UI.mapStyle==='STANDARD'?'SATELLITE':'STANDARD';render()">🛰️ ${UI.mapStyle}</button>
+        ${["OFFLINE","OSM","GOOGLE"].map(p=>`<button class="chip ${UI.provider===p?'active':''}" onclick="UI.provider='${p}';render()">${p}</button>`).join("")}
+        ${f.phone ? `<span class="badge b-ok">Phone: ${escXml(f.phone)} <a href="#" onclick="UI.towerFilter.phone='';render();return false" style="color:#064e3b;margin-left:4px">✕</a></span>` : ""}
+      </div>
+      <button class="btn-outline" onclick="openFullScreenMap()">⛶ Full Screen Map</button>
+    </div>
+    ${UI.provider!=="OFFLINE" ? `<p class="muted mb-10">Provider abstraction active: using free offline canvas fallback (no paid API key required).</p>` : ""}
+
+    <div class="grid-map">
+      <div class="card">
+        <h3>Interactive Tower Map (${UI.provider})</h3>
+        ${td.mapped.length ? `
+          <div class="map-wrap ${UI.mapStyle==='SATELLITE'?'sat':''}">
+            <canvas id="towerCanvas"></canvas>
+            <div class="map-ctrls">
+              <button onclick="UI.zoom=Math.min(5,UI.zoom*1.25);drawTowerCanvas('towerCanvas', buildTowerDashboard())">+</button>
+              <button onclick="UI.zoom=Math.max(0.8,UI.zoom/1.25);drawTowerCanvas('towerCanvas', buildTowerDashboard())">−</button>
+              <button onclick="UI.zoom=1;UI.panX=0;UI.panY=0;drawTowerCanvas('towerCanvas', buildTowerDashboard())">⌖</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:6px">Drag to pan • Scroll or +/− to zoom • Click marker/cluster • Green = Verified, Amber = Unverified • Discrete events only.</p>
+        ` : `<div style="height:260px;display:flex;align-items:center;justify-content:center;background:var(--mint-soft);border-radius:14px;padding:18px;text-align:center"><div><b>Tower Location Not Available</b><p class="muted" style="margin-top:4px">Import verified tower reference coordinates via <b>Tower DB Mgr</b> or import CDR files with Lat/Lon columns.</p></div></div>`}
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;gap:8px">
+        ${sel ? `
+          <div class="row-between"><h3 style="margin:0">Cell ${escXml(sel.cellId)}</h3><span class="badge ${sel.status==='VERIFIED'?'b-ok':sel.status==='UNVERIFIED'?'b-warn':'b-bad'}">${sel.status}</span></div>
+          <div class="mono muted">MCC/MNC: ${sel.mcc||"-"}/${sel.mnc||"-"} • LAC: ${sel.lac||"-"} • TAC: ${sel.tac||"-"}</div>
+          ${(sel.cgi||sel.ecgi||sel.eNodeBId||sel.gNodeBId) ? `<div class="mono muted">${[sel.cgi&&"CGI:"+sel.cgi,sel.ecgi&&"ECGI:"+sel.ecgi,sel.eNodeBId&&"eNB:"+sel.eNodeBId,sel.gNodeBId&&"gNB:"+sel.gNodeBId].filter(Boolean).join(" • ")}</div>` : ""}
+          <div>Operator: <b>${escXml(sel.operatorName)}</b> • Tech: <b>${escXml(sel.tech)}</b></div>
+          <div style="color:#047857;font-weight:700">Coords: ${sel.lat ? `${sel.lat.toFixed(5)}, ${sel.lon.toFixed(5)}` : "Tower Location Not Available"}</div>
+          ${sel.source ? `<div class="muted">Source: ${escXml(sel.source)}</div>` : ""}
+          ${sel.locationName ? `<div class="muted">Site: ${escXml(sel.locationName)}</div>` : ""}
+          <div style="font-weight:700;border-top:1px solid #edf5f0;padding-top:6px">Records: ${sel.total} • In: ${sel.inc} • Out: ${sel.out} • SMS: ${sel.sms}</div>
+          <div class="muted">Duration: ${formatDur(sel.dur)} • Unique #: ${sel.uniqueContacts}</div>
+          <div class="muted">Activity: ${fmtTs(sel.first)} → ${fmtTs(sel.last)}</div>
+          <div style="font-weight:700;font-size:12px">Daily Activity</div>
+          <div class="chip-row">${Object.entries(sel.daily).sort().map(([d,c])=>`<span class="badge b-ok">${d}: ${c}</span>`).join("") || `<span class="muted">-</span>`}</div>
+          <div style="font-weight:700;font-size:12px">Hourly Activity (00h–23h)</div>
+          <div class="hour-bars">${sel.hourly.map((c,hr)=>{
+            const mh = Math.max(1,...sel.hourly);
+            return `<div title="${hr}:00 — ${c}" style="height:${Math.max(c?10:4,Math.round(c/mh*100))}%;background:${c===0?'#e5e7eb':((hr>=22||hr<=5)?'#d97706':'#047857')}"></div>`;
+          }).join("")}</div>
+          <div class="row-between muted"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>23h</span></div>
+        ` : `<p class="muted">No tower records found in this case yet.</p>`}
+      </div>
+    </div>
+
+    ${td.allTowers.length ? `<div class="card mb-14">
+      <h3>Tower Intelligence Statistics</h3>
+      <div class="grid-2" style="margin-bottom:8px">
+        <div><div class="muted" style="font-weight:700;margin-bottom:4px">Operator Distribution</div><div class="chip-row">${Object.entries(td.opDist).map(([k,v])=>`<span class="badge b-ok">${escXml(k)}: ${v}</span>`).join("")}</div></div>
+        <div><div class="muted" style="font-weight:700;margin-bottom:4px">Network Technology</div><div class="chip-row">${Object.entries(td.techDist).map(([k,v])=>`<span class="badge b-warn">${escXml(k)}: ${v}</span>`).join("")}</div></div>
+      </div>
+      <div class="muted" style="font-weight:700;margin-bottom:4px">Most Observed Towers (Incoming / Outgoing Comparison)</div>
+      ${top5.map(t=>`<div style="margin-bottom:6px;cursor:pointer" onclick="UI.selectedTowerKey='${escXml(t.compositeKey)}';render()">
+        <div class="row-between" style="font-size:12px"><span><b>Cell ${escXml(t.cellId)}</b> (${escXml(t.operatorName)})</span><span class="muted">${t.total} • In ${t.inc} / Out ${t.out}</span></div>
+        <div class="bar-stack"><div style="width:${(t.inc/maxRecs*100).toFixed(1)}%;background:#047857"></div><div style="width:${(t.out/maxRecs*100).toFixed(1)}%;background:#064e3b"></div></div>
+      </div>`).join("")}
+      ${Object.keys(td.dailyTotal).length ? `<div class="muted" style="font-weight:700;margin:8px 0 4px">Daily Tower Activity</div><div class="chip-row">${Object.entries(td.dailyTotal).sort().map(([d,c])=>`<span class="badge b-ok">${d}: ${c}</span>`).join("")}</div>` : ""}
+    </div>` : ""}
+
+    <div class="card mb-14">
+      <div class="row-between mb-10">
+        <h3>Synchronized Tower Activity Timeline</h3>
+        <div class="chip-row">
+          <button class="chip ${!UI.timelineSelectedOnly?'active':''}" onclick="UI.timelineSelectedOnly=false;render()">All Events</button>
+          <button class="chip ${UI.timelineSelectedOnly?'active':''}" onclick="UI.timelineSelectedOnly=true;render()">Selected Tower</button>
+        </div>
+      </div>
+      <div class="bar-stack mb-10">
+        <div style="width:${inCnt/totDir*100}%;background:#047857"></div>
+        <div style="width:${outCnt/totDir*100}%;background:#064e3b"></div>
+        <div style="width:${smsCnt/totDir*100}%;background:#d97706"></div>
+      </div>
+      <div class="muted mb-10">In: <b>${inCnt}</b> • Out: <b>${outCnt}</b> • SMS: <b>${smsCnt}</b> • Showing: <b>${displayedEv.length}/${td.events.length}</b></div>
+      <div class="chip-row mb-10">${towerCounts.map(([k,c])=>`<button class="chip ${UI.selectedTowerKey===k?'active':''}" onclick="UI.selectedTowerKey='${escXml(k)}';render()">Cell ${escXml(towerLookup[k]?.cellId||k)} (${c})</button>`).join("")}</div>
+      <div class="table-wrap"><table><tr><th>Date & Time</th><th>Cell ID</th><th>Tower Location</th><th>Phone</th><th>Dir</th><th>Dur</th><th>Source Ref</th></tr>
+        ${displayedEv.slice(0,100).map(e=>{
+          const tw = towerLookup[e.towerKey];
+          const hl = sel && e.towerKey===sel.compositeKey ? "hl" : "";
+          const loc = tw?.locationName || (tw?.lat ? `${tw.lat.toFixed(4)},${tw.lon.toFixed(4)}` : "Tower Location Not Available");
+          return `<tr class="${hl}" onclick="UI.selectedTowerKey='${escXml(e.towerKey)}';render()">
+            <td class="mono">${fmtTs(e.ts,true)}</td><td><b>${escXml(e.cellId)}</b></td><td>${escXml(loc)}</td>
+            <td class="mono">${escXml(e.phone)}</td><td>${escXml(e.dir)}</td><td>${e.dur}s</td>
+            <td class="muted">${escXml(e.file)} #${e.row}</td></tr>`;
+        }).join("") || `<tr><td colspan="7" class="muted">No tower timeline events match current filters.</td></tr>`}
+      </table></div>
+    </div>
+
+    ${td.unmatched.length ? `<div class="card">
+      <h3 style="color:#b45309">Unmatched Cell IDs (Tower Location Not Available) — ${td.unmatched.length}</h3>
+      <div class="table-wrap"><table><tr><th>Cell ID</th><th>LAC</th><th>TAC</th><th>MCC/MNC</th><th>Operator</th><th>Records</th></tr>
+        ${td.unmatched.map(t=>`<tr onclick="UI.selectedTowerKey='${escXml(t.compositeKey)}';render()"><td><b>${escXml(t.cellId)}</b></td><td>${escXml(t.lac||"-")}</td><td>${escXml(t.tac||"-")}</td><td>${escXml(t.mcc||"-")}/${escXml(t.mnc||"-")}</td><td>${escXml(t.operatorName)}</td><td>${t.total}</td></tr>`).join("")}
+      </table></div>
+    </div>` : ""}`;
+}
+
+/* ============================================================
+   12. APP CHROME, TABS, CASES & ACTIVATION HANDLERS
+   ============================================================ */
+function setScale(label, val) {
+  DB.fontScale = label;
+  saveDB();
+  document.documentElement.style.setProperty("--scale", val);
+  document.querySelectorAll("#scaleRow .scale-btn").forEach(b => b.classList.toggle("active", b.dataset.s === label));
+}
+function setTab(t) {
+  UI.tab = t;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  render();
+}
+function selectCase(id) {
+  DB.activeCaseId = id; saveDB(); UI.selectedTowerKey = null; render();
+}
+function createNewCase() {
+  const name = prompt("Enter new Case Name (نئے کیس کا نام لکھیں):");
+  if (!name || !name.trim()) return;
+  const id = "case_" + Date.now();
+  DB.cases.push({ id, name: name.trim(), createdAt: Date.now(), findings: "" });
+  DB.activeCaseId = id; saveDB(); render();
+  toast(`Created case: ${name.trim()} ✅`);
+}
+function copyDeviceId() {
+  const id = computeDeviceId();
+  navigator.clipboard?.writeText(id);
+  toast("Device ID copied: " + id);
+}
+function tryActivate() {
+  const devId = computeDeviceId();
+  const key = document.getElementById("gateKeyInput").value;
+  const tier = verifyActivationKey(devId, key);
+  if (!tier) {
+    document.getElementById("gateError").textContent = "Invalid activation key for this Laptop Device ID.";
+    return;
+  }
+  localStorage.setItem("cdr_laptop_license", JSON.stringify({ deviceId: devId, key, tier, activatedAt: Date.now() }));
+  initLicenseGate();
+  toast(`Activated ${tier} License ✅`);
+}
+function initLicenseGate() {
+  const devId = computeDeviceId();
+  document.getElementById("gateDeviceId").textContent = devId;
+  const raw = localStorage.getItem("cdr_laptop_license");
+  let active = null;
+  try {
+    const o = raw ? JSON.parse(raw) : null;
+    if (o && o.deviceId === devId && verifyActivationKey(devId, o.key)) active = o;
+  } catch {}
+  document.getElementById("activationGate").classList.toggle("hidden", Boolean(active));
+  document.getElementById("licenseBadge").textContent = active ? `Licensed: ${active.tier} • ${devId}` : "";
+}
+function render() {
+  const cs = document.getElementById("caseSelect");
+  if (cs) cs.innerHTML = DB.cases.map(c=>`<option value="${escXml(c.id)}" ${c.id===DB.activeCaseId?"selected":""}>${escXml(c.name)}</option>`).join("");
+  const main = document.getElementById("mainArea");
+  if (UI.tab === "home") main.innerHTML = renderHome();
+  else if (UI.tab === "import") main.innerHTML = renderImport();
+  else if (UI.tab === "intel") main.innerHTML = renderIntel();
+  else {
+    main.innerHTML = renderTowers();
+    setTimeout(() => drawTowerCanvas("towerCanvas", buildTowerDashboard()), 20);
+  }
+}
+
+// Init
+const scaleMap = { S: 0.9, M: 1, L: 1.14, XL: 1.28 };
+setScale(DB.fontScale || "M", scaleMap[DB.fontScale] || 1);
+initLicenseGate();
+render();
+</script>
+</body>
+</html>
