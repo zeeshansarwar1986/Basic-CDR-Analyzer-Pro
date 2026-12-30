@@ -1,0 +1,40 @@
+================================================================
+   BASIC CDR ANALYZER PRO v2.0.0 — COMPLETE PORTABLE PACK
+================================================================
+
+اس زپ پیک میں لیپ ٹاپ ایپ، کی جنریٹر، موبائل APKs، اردو گائیڈ اور مکمل کوڈ سورس سب شامل ہیں۔
+
+فولڈرز کی تفصیل:
+----------------
+1. desktop/
+   - BasicCDRAnalyzerPro-Laptop.html  -> لیپ ٹاپ ایپ (ڈبل کلک کر کے کھولیں)
+   - CDRAnalyzerKeyGen-Laptop.html    -> لیپ ٹاپ کی جنریٹر (موبائل اور لیپ ٹاپ دونوں کیز بنائیں)
+   - START_WINDOWS.bat                -> ونڈوز پر الگ ایپ ونڈو میں چلانے کے لیے
+   - START_MAC_LINUX.sh               -> میک / لینکس پر چلانے کے لیے
+   - leaflet/                         -> مفت Leaflet 1.9.4 میپ لائبریری (اس فولڈر کو ساتھ رکھیں!)
+
+2. releases/
+   - BasicCDRAnalyzerPro-v2.0.0-debug.apk -> اینڈرائیڈ موبائل ایپ
+   - CDRAnalyzerKeyGen-v1.0.0-debug.apk   -> اینڈرائیڈ کی جنریٹر ایپ
+
+3. app/ اور keygen-app/
+   - مکمل Android Kotlin + Jetpack Compose کوڈ سورس (Android Studio میں کھولیں)
+
+4. docs/
+   - Basic_CDR_Analyzer_Pro_User_Guide_Urdu.pdf -> مکمل اردو یوزر گائیڈ
+   - DEVELOPER_GUIDE.md                         -> ڈیولپر گائیڈ
+   - اسکرین شاٹس اور HTML پریویوز
+
+کسی بھی نئے لیپ ٹاپ پر چلانے کا طریقہ:
+--------------------------------------
+1. اس زپ فائل کو Extract (Unzip) کریں۔
+2. desktop\START_WINDOWS.bat یا desktop\BasicCDRAnalyzerPro-Laptop.html کھولیں۔
+3. پہلی بار دکھائی دینے والی Device ID کاپی کریں۔
+4. desktop\CDRAnalyzerKeyGen-Laptop.html کھول کر وہی Device ID ڈالیں اور کی تیار کر کے ایکٹیو کریں۔
+   (موبائل کی CDRAnalyzerKeyGen ایپ سے بھی یہی کی بنتی ہے۔)
+
+نوٹ:
+- لیپ ٹاپ ایپ کے ساتھ desktop\leaflet\ فولڈر اسی جگہ رہنے دیں۔
+- نقشے پر شہروں اور علاقوں کے نام دیکھنے کے لیے انٹرنیٹ آن رکھیں، ورنہ OFFLINE موڈ استعمال کریں۔
+- یہ ایپ مکمل طور پر لوکل ہے اور آپ کا CDR ڈیٹا کسی سرور پر اپ لوڈ نہیں ہوتا۔
+================================================================

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CDR Analyzer Pro — Offline Key Generator (Laptop Edition)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", Arial, sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #065f46 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #0f241c;
+  }
+  .card {
+    width: 100%;
+    max-width: 490px;
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .head { text-align: center; }
+  .icon {
+    width: 58px; height: 58px; border-radius: 16px;
+    background: linear-gradient(135deg, #10b981, #047857);
+    color: #fff; font-size: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+  }
+  h1 { color: #064e3b; font-size: 21px; font-weight: 800; }
+  .sub { color: #4b6359; font-size: 12.5px; margin-top: 3px; }
+  label { display: block; font-size: 12px; font-weight: 700; color: #064e3b; margin-bottom: 5px; }
+  input, select {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 11px;
+    border: 1.5px solid #b7e4c7;
+    font-size: 15px;
+    font-family: monospace;
+    font-weight: 700;
+    color: #064e3b;
+    text-transform: uppercase;
+  }
+  input:focus, select:focus { outline: none; border-color: #047857; }
+  .row { display: flex; gap: 8px; }
+  .btn {
+    flex: 1;
+    background: #047857;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn:hover { background: #064e3b; }
+  .btn-outline {
+    background: #fff;
+    color: #047857;
+    border: 1.5px solid #047857;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-outline:hover { background: #ecfdf5; }
+  .out-box {
+    background: #ecfdf5;
+    border: 2px dashed #10b981;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    display: none;
+  }
+  .out-box.show { display: block; }
+  .out-key {
+    font-family: monospace;
+    font-size: 20px;
+    font-weight: 800;
+    color: #064e3b;
+    letter-spacing: 1px;
+    margin: 6px 0 10px;
+    word-break: break-all;
+  }
+  .err { color: #b91c1c; font-size: 12px; font-weight: 700; min-height: 16px; }
+  .note {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #064e3b;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: none;
+  }
+  .toast.show { display: block; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <div class="icon">🔑</div>
+    <h1>CDR Analyzer KeyGen</h1>
+    <p class="sub">100% Offline Activation Key Generator • Mobile &amp; Laptop Edition</p>
+  </div>
+
+  <div>
+    <label for="devId">Device ID (موبائل یا لیپ ٹاپ کی ڈیوائس آئی ڈی):</label>
+    <input id="devId" type="text" placeholder="CDR-XXXX-XXXX-XXXX" />
+  </div>
+
+  <div>
+    <label for="tier">License Tier:</label>
+    <select id="tier">
+      <option value="PRO">PRO (CDRPRO-...)</option>
+      <option value="STD">STANDARD (CDRSTD-...)</option>
+    </select>
+  </div>
+
+  <div id="err" class="err"></div>
+
+  <button class="btn" onclick="gen()">🔑 Generate Activation Key</button>
+
+  <div id="outBox" class="out-box">
+    <div style="font-size:11.5px;color:#047857;font-weight:700">Generated Activation Key:</div>
+    <div id="outKey" class="out-key"></div>
+    <button class="btn-outline" onclick="copyKey()">📋 Copy Key</button>
+  </div>
+
+  <div class="note">
+    <b>استعمال کا طریقہ:</b> یہ کی جنریٹر موبائل (<code>BasicCDRAnalyzerPro APK</code>) اور لیپ ٹاپ (<code>BasicCDRAnalyzerPro-Laptop.html</code>) <b>دونوں</b> کے لیے ایک ہی <code>HMAC-SHA256</code> الگورتھم سے 100% آف لائن کی تیار کرتا ہے۔ صرف ایپ پر دکھائی دینے والی <code>CDR-XXXX-XXXX-XXXX</code> ڈیوائس آئی ڈی یہاں درج کریں۔
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+"use strict";
+const HMAC_SECRET = "BCPRO-ZSS-OFFLINE-HMAC-V1-2026-SECRET-KEY-98F4A2";
+const K256 = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+function rotr(n, x) { return (x >>> n) | (x << (32 - n)); }
+function sha256Bytes(bytes) {
+  const l = bytes.length;
+  const padLen = ((l + 9 + 63) & ~63);
+  const buf = new Uint8Array(padLen);
+  buf.set(bytes);
+  buf[l] = 0x80;
+  const bits = l * 8;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(padLen - 8, Math.floor(bits / 0x100000000), false);
+  dv.setUint32(padLen - 4, bits >>> 0, false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let i = 0; i < padLen; i += 64) {
+    for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+    for (let j = 16; j < 64; j++) {
+      const s0 = rotr(7,w[j-15]) ^ rotr(18,w[j-15]) ^ (w[j-15]>>>3);
+      const s1 = rotr(17,w[j-2]) ^ rotr(19,w[j-2]) ^ (w[j-2]>>>10);
+      w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let j = 0; j < 64; j++) {
+      const S1 = rotr(6,e)^rotr(11,e)^rotr(25,e);
+      const ch = (e&f)^((~e)&g);
+      const t1 = (h + S1 + ch + K256[j] + w[j]) >>> 0;
+      const S0 = rotr(2,a)^rotr(13,a)^rotr(22,a);
+      const maj = (a&b)^(a&c)^(b&c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  const out = new Uint8Array(32), odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i)=>odv.setUint32(i*4,v,false));
+  return out;
+}
+function utf8Bytes(s) { return new TextEncoder().encode(s); }
+function bytesToHex(b) { return Array.from(b).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase(); }
+function hmacSha256Hex(keyStr, msgStr) {
+  let kb = utf8Bytes(keyStr);
+  if (kb.length > 64) kb = sha256Bytes(kb);
+  const kPad = new Uint8Array(64); kPad.set(kb);
+  const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+  for (let i=0;i<64;i++) { ipad[i]=kPad[i]^0x36; opad[i]=kPad[i]^0x5c; }
+  const mb = utf8Bytes(msgStr);
+  const inner = new Uint8Array(64 + mb.length); inner.set(ipad); inner.set(mb,64);
+  const ih = sha256Bytes(inner);
+  const outer = new Uint8Array(96); outer.set(opad); outer.set(ih,64);
+  return bytesToHex(sha256Bytes(outer));
+}
+function generateActivationKey(deviceId, tier) {
+  const cleanId = deviceId.trim().toUpperCase().replace(/\s+/g, "");
+  const cleanTier = tier === "STD" ? "STD" : "PRO";
+  const hex = hmacSha256Hex(HMAC_SECRET, `${cleanId}|${cleanTier}`);
+  const prefix = cleanTier === "STD" ? "CDRSTD" : "CDRPRO";
+  return `${prefix}-${hex.slice(0,4)}-${hex.slice(4,8)}-${hex.slice(8,12)}`;
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2200);
+}
+function gen() {
+  const id = (document.getElementById("devId").value || "").trim().toUpperCase();
+  const tier = document.getElementById("tier").value;
+  const err = document.getElementById("err");
+  if (!/^CDR-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(id)) {
+    err.textContent = "Please enter a valid Device ID (e.g. CDR-A1B2-C3D4-E5F6).";
+    document.getElementById("outBox").classList.remove("show");
+    return;
+  }
+  err.textContent = "";
+  const key = generateActivationKey(id, tier);
+  document.getElementById("outKey").textContent = key;
+  document.getElementById("outBox").classList.add("show");
+}
+function copyKey() {
+  const key = document.getElementById("outKey").textContent;
+  navigator.clipboard?.writeText(key);
+  showToast("Key copied: " + key);
+}
+</script>
+</body>
+</html>
